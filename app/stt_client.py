@@ -1,0 +1,189 @@
+"""Direct AssemblyAI v3 Streaming STT WebSocket client (assemblyai-stt-3-7-realtime-agent).
+
+Uses raw websockets directly so customer engineers can inspect every wire frame:
+- Session Begin & configuration
+- SpeechStarted (used for instant TTS barge-in)
+- Live mid-stream UpdateConfiguration (keyterms_prompt + agent_context)
+- Turn events with semantic endpointing (end_of_turn, end_of_turn_confidence)
+- Billing-safe Terminate -> Termination teardown
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import urllib.parse
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+import websockets
+from websockets.asyncio.client import ClientConnection
+
+from app.config import Region, Settings
+
+EventCallback = Callable[[dict[str, Any]], Awaitable[None]]
+
+
+class AssemblyAISTTClient:
+    """Async client for AssemblyAI Streaming v3 WebSocket API."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        region: Region | None = None,
+        speech_model: str | None = None,
+        min_turn_silence: int = 550,
+        max_turn_silence: int = 1600,
+        vad_threshold: float = 0.4,
+        keyterms_prompt: list[str] | None = None,
+        on_event: EventCallback | None = None,
+        on_wire: EventCallback | None = None,
+    ) -> None:
+        self.settings = settings
+        self.region = region or settings.region
+        self.speech_model = speech_model or settings.stt_model
+        self.min_turn_silence = min_turn_silence
+        self.max_turn_silence = max_turn_silence
+        self.vad_threshold = vad_threshold
+        self.initial_keyterms = keyterms_prompt or []
+        self.on_event = on_event
+        self.on_wire = on_wire
+
+        self._ws: ClientConnection | None = None
+        self._recv_task: asyncio.Task[None] | None = None
+        self._terminated_event = asyncio.Event()
+        self.termination_payload: dict[str, Any] | None = None
+        self.session_id: str | None = None
+        self.is_connected: bool = False
+
+    def build_url(self) -> str:
+        params: dict[str, Any] = {
+            "speech_model": self.speech_model,
+            "sample_rate": self.settings.stt_sample_rate,
+            "encoding": self.settings.stt_encoding,
+            "min_turn_silence": self.min_turn_silence,
+            "max_turn_silence": self.max_turn_silence,
+            "vad_threshold": self.vad_threshold,
+        }
+        return f"{self.settings.stt_ws_base(self.region)}?{urllib.parse.urlencode(params)}"
+
+    async def connect(self) -> dict[str, Any]:
+        """Open the v3 WebSocket, await Begin, and launch the receive loop."""
+        url = self.build_url()
+        self._ws = await websockets.connect(
+            url,
+            additional_headers={"Authorization": self.settings.api_key},
+            ping_interval=20,
+            ping_timeout=20,
+        )
+        self.is_connected = True
+        raw_begin = await self._ws.recv()
+        begin = json.loads(raw_begin)
+        self.session_id = begin.get("id")
+        await self._emit_wire("in", "stt", begin)
+        if self.on_event:
+            await self.on_event(begin)
+
+        self._recv_task = asyncio.create_task(self._receive_loop())
+
+        if self.initial_keyterms:
+            await self.update_configuration(keyterms_prompt=self.initial_keyterms)
+        return begin
+
+    async def send_audio(self, pcm_bytes: bytes) -> None:
+        """Stream raw 16kHz mono pcm_s16le bytes directly to AssemblyAI STT."""
+        if not self._ws or not self.is_connected or not pcm_bytes:
+            return
+        await self._ws.send(pcm_bytes)
+
+    async def update_configuration(
+        self,
+        *,
+        keyterms_prompt: list[str] | None = None,
+        agent_context: str | None = None,
+        min_turn_silence: int | None = None,
+        max_turn_silence: int | None = None,
+    ) -> dict[str, Any]:
+        """Send a live mid-stream UpdateConfiguration frame without reconnecting."""
+        payload: dict[str, Any] = {"type": "UpdateConfiguration"}
+        if keyterms_prompt is not None:
+            # Cap to AssemblyAI's 100-term limit and deduplicate cleanly
+            deduped = list(dict.fromkeys(term.strip() for term in keyterms_prompt if term.strip()))
+            payload["keyterms_prompt"] = deduped[:100]
+        if agent_context is not None:
+            # AssemblyAI caps agent_context at 1,750 characters
+            payload["agent_context"] = agent_context[:1750]
+        if min_turn_silence is not None:
+            payload["min_turn_silence"] = min_turn_silence
+        if max_turn_silence is not None:
+            payload["max_turn_silence"] = max_turn_silence
+
+        if self._ws and self.is_connected:
+            await self._ws.send(json.dumps(payload))
+            await self._emit_wire("out", "stt", payload)
+        return payload
+
+    async def terminate(self) -> dict[str, Any] | None:
+        """Gracefully close the STT session so open-socket duration billing stops immediately."""
+        if not self._ws:
+            return self.termination_payload
+        try:
+            if self.is_connected:
+                term_msg = {"type": "Terminate"}
+                await self._ws.send(json.dumps(term_msg))
+                await self._emit_wire("out", "stt", term_msg)
+                try:
+                    await asyncio.wait_for(self._terminated_event.wait(), timeout=3.0)
+                except TimeoutError:
+                    pass
+        except Exception:
+            pass
+        finally:
+            self.is_connected = False
+            if self._recv_task and not self._recv_task.done():
+                self._recv_task.cancel()
+                try:
+                    await self._recv_task
+                except asyncio.CancelledError:
+                    pass
+            try:
+                await self._ws.close()
+            except Exception:
+                pass
+            self._ws = None
+        return self.termination_payload
+
+    async def _receive_loop(self) -> None:
+        assert self._ws is not None
+        try:
+            async for raw in self._ws:
+                if not isinstance(raw, str):
+                    continue
+                msg = json.loads(raw)
+                mtype = msg.get("type")
+                if mtype in ("Turn", "SpeechStarted", "Termination", "Error"):
+                    # Keep wire inspector crisp by logging final turns and control events
+                    if mtype != "Turn" or msg.get("end_of_turn"):
+                        await self._emit_wire("in", "stt", msg)
+                if mtype == "Termination":
+                    self.termination_payload = msg
+                    self._terminated_event.set()
+                if self.on_event:
+                    await self.on_event(msg)
+                if mtype == "Termination":
+                    break
+        except asyncio.CancelledError:
+            raise
+        except websockets.ConnectionClosed:
+            pass
+        except Exception as exc:
+            if self.on_event:
+                await self.on_event({"type": "Error", "error": str(exc)})
+        finally:
+            self.is_connected = False
+            self._terminated_event.set()
+
+    async def _emit_wire(self, direction: str, channel: str, payload: dict[str, Any]) -> None:
+        if self.on_wire:
+            await self.on_wire({"direction": direction, "channel": channel, "payload": payload})

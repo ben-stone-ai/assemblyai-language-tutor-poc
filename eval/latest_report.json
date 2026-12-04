@@ -1,0 +1,443 @@
+{
+  "generated_at": "2026-12-04T01:50:10+00:00",
+  "region": "eu",
+  "validation": {
+    "total_count": 6,
+    "valid_count": 6,
+    "files": [
+      {
+        "file_name": "cs_spanish_check.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 4.96,
+        "rms_dbfs": -25.1,
+        "warnings": []
+      },
+      {
+        "file_name": "cs_french_station.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 3.92,
+        "rms_dbfs": -26.9,
+        "warnings": []
+      },
+      {
+        "file_name": "repeat_spanish_table.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 3.6,
+        "rms_dbfs": -24.0,
+        "warnings": []
+      },
+      {
+        "file_name": "repeat_german_excuse.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 2.64,
+        "rms_dbfs": -26.0,
+        "warnings": []
+      },
+      {
+        "file_name": "hesitant_pause_es.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 5.57,
+        "rms_dbfs": -25.8,
+        "warnings": []
+      },
+      {
+        "file_name": "short_utterance_slower.wav",
+        "valid": true,
+        "sample_rate": 16000,
+        "channels": 1,
+        "sample_width_bytes": 2,
+        "duration_seconds": 1.6,
+        "rms_dbfs": -26.5,
+        "warnings": []
+      }
+    ]
+  },
+  "summary": {
+    "keyterms_off_recall_pct": 100.0,
+    "keyterms_on_recall_pct": 100.0,
+    "overall_wer_pct": 0.0,
+    "premature_cutoff_rate_pct": 0.0,
+    "eot_latency_p50_ms": 1520.3,
+    "cost_per_1k_learner_min_usd": 9.3
+  },
+  "runs": [
+    {
+      "run_label": "STT-3.7 Agent (Keyterms OFF)",
+      "provider": "AssemblyAI (assemblyai-stt-3-7-realtime-agent)",
+      "model": "assemblyai-stt-3-7-realtime-agent",
+      "keyterms_enabled": false,
+      "metrics": {
+        "avg_wer_pct": 0.0,
+        "target_phrase_recall_pct": 100.0,
+        "target_phrases_matched": 8,
+        "target_phrases_total": 8,
+        "premature_cutoff_rate_pct": 0.0,
+        "eot_latency_p50_ms": 1531.0,
+        "eot_latency_p95_ms": 1687.0,
+        "stt_hourly_rate_usd": 0.45,
+        "projected_cost_per_1k_learner_min_usd": 9.3
+      },
+      "cases": [
+        {
+          "id": "cs_spanish_check",
+          "category": "code_switching",
+          "language": "Spanish",
+          "reference": "How do you say la cuenta por favor when asking for the bill in Spanish?",
+          "hypothesis": "How do you say la cuenta, por favor when asking for the bill in Spanish?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1683.2
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        },
+        {
+          "id": "cs_french_station",
+          "category": "code_switching",
+          "language": "French",
+          "reference": "Wait how do I ask o\u00f9 est la gare in French?",
+          "hypothesis": "Wait, how do I ask o\u00f9 est la gare in French?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1688.2
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        },
+        {
+          "id": "repeat_spanish_table",
+          "category": "target_phrase_repeat",
+          "language": "Spanish",
+          "reference": "Quisiera una mesa para dos por favor.",
+          "hypothesis": "Quisiera una mesa para dos, por favor.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            617.9
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        },
+        {
+          "id": "repeat_german_excuse",
+          "category": "target_phrase_repeat",
+          "language": "German",
+          "reference": "Entschuldigung sprechen Sie Englisch?",
+          "hypothesis": "Entschuldigung, sprechen Sie Englisch?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1411.0
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        },
+        {
+          "id": "hesitant_pause_es",
+          "category": "hesitation_endpointing",
+          "language": "Spanish",
+          "reference": "Um how do you say I would like a coffee with oat milk in Spanish?",
+          "hypothesis": "Um, how do you say I would like a coffee with oat milk in Spanish?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1650.9
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        },
+        {
+          "id": "short_utterance_slower",
+          "category": "short_utterance",
+          "language": "Spanish",
+          "reference": "Again slower please.",
+          "hypothesis": "Again, slower, please.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            617.8
+          ],
+          "billed_session_seconds": 5.67,
+          "error": null
+        }
+      ]
+    },
+    {
+      "run_label": "STT-3.7 Agent (Keyterms ON)",
+      "provider": "AssemblyAI (assemblyai-stt-3-7-realtime-agent)",
+      "model": "assemblyai-stt-3-7-realtime-agent",
+      "keyterms_enabled": true,
+      "metrics": {
+        "avg_wer_pct": 0.0,
+        "target_phrase_recall_pct": 100.0,
+        "target_phrases_matched": 8,
+        "target_phrases_total": 8,
+        "premature_cutoff_rate_pct": 0.0,
+        "eot_latency_p50_ms": 1520.3,
+        "eot_latency_p95_ms": 1709.0,
+        "stt_hourly_rate_usd": 0.45,
+        "projected_cost_per_1k_learner_min_usd": 9.3
+      },
+      "cases": [
+        {
+          "id": "cs_spanish_check",
+          "category": "code_switching",
+          "language": "Spanish",
+          "reference": "How do you say la cuenta por favor when asking for the bill in Spanish?",
+          "hypothesis": "How do you say la cuenta, por favor when asking for the bill in Spanish?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1660.7
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        },
+        {
+          "id": "cs_french_station",
+          "category": "code_switching",
+          "language": "French",
+          "reference": "Wait how do I ask o\u00f9 est la gare in French?",
+          "hypothesis": "Wait, how do I ask o\u00f9 est la gare in French?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1723.5
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        },
+        {
+          "id": "repeat_spanish_table",
+          "category": "target_phrase_repeat",
+          "language": "Spanish",
+          "reference": "Quisiera una mesa para dos por favor.",
+          "hypothesis": "Quisiera una mesa para dos, por favor.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            619.9
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        },
+        {
+          "id": "repeat_german_excuse",
+          "category": "target_phrase_repeat",
+          "language": "German",
+          "reference": "Entschuldigung sprechen Sie Englisch?",
+          "hypothesis": "Entschuldigung, sprechen Sie Englisch?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1380.0
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        },
+        {
+          "id": "hesitant_pause_es",
+          "category": "hesitation_endpointing",
+          "language": "Spanish",
+          "reference": "Um how do you say I would like a coffee with oat milk in Spanish?",
+          "hypothesis": "Um, how do you say, I would like a coffee with oat milk in Spanish?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1665.3
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        },
+        {
+          "id": "short_utterance_slower",
+          "category": "short_utterance",
+          "language": "Spanish",
+          "reference": "Again slower please.",
+          "hypothesis": "Again, slower, please.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            601.3
+          ],
+          "billed_session_seconds": 5.83,
+          "error": null
+        }
+      ]
+    },
+    {
+      "run_label": "STT-3.7 Realtime ($0.30/hr tier)",
+      "provider": "AssemblyAI (assemblyai-stt-3-7-realtime)",
+      "model": "assemblyai-stt-3-7-realtime",
+      "keyterms_enabled": true,
+      "metrics": {
+        "avg_wer_pct": 0.0,
+        "target_phrase_recall_pct": 100.0,
+        "target_phrases_matched": 8,
+        "target_phrases_total": 8,
+        "premature_cutoff_rate_pct": 0.0,
+        "eot_latency_p50_ms": 1109.7,
+        "eot_latency_p95_ms": 1258.2,
+        "stt_hourly_rate_usd": 0.3,
+        "projected_cost_per_1k_learner_min_usd": 6.8
+      },
+      "cases": [
+        {
+          "id": "cs_spanish_check",
+          "category": "code_switching",
+          "language": "Spanish",
+          "reference": "How do you say la cuenta por favor when asking for the bill in Spanish?",
+          "hypothesis": "How do you say la cuenta, por favor when asking for the bill in Spanish?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1174.7
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        },
+        {
+          "id": "cs_french_station",
+          "category": "code_switching",
+          "language": "French",
+          "reference": "Wait how do I ask o\u00f9 est la gare in French?",
+          "hypothesis": "Wait, how do I ask o\u00f9 est la gare in French?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1224.8
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        },
+        {
+          "id": "repeat_spanish_table",
+          "category": "target_phrase_repeat",
+          "language": "Spanish",
+          "reference": "Quisiera una mesa para dos por favor.",
+          "hypothesis": "Quisiera una mesa para dos, por favor.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            393.8
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        },
+        {
+          "id": "repeat_german_excuse",
+          "category": "target_phrase_repeat",
+          "language": "German",
+          "reference": "Entschuldigung sprechen Sie Englisch?",
+          "hypothesis": "Entschuldigung, sprechen Sie Englisch?",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 2,
+          "target_phrases_total": 2,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1044.6
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        },
+        {
+          "id": "hesitant_pause_es",
+          "category": "hesitation_endpointing",
+          "language": "Spanish",
+          "reference": "Um how do you say I would like a coffee with oat milk in Spanish?",
+          "hypothesis": "Um, how do you say I would like a coffee with oat milk in Spanish.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            1269.4
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        },
+        {
+          "id": "short_utterance_slower",
+          "category": "short_utterance",
+          "language": "Spanish",
+          "reference": "Again slower please.",
+          "hypothesis": "Again, slower, please.",
+          "wer_pct": 0.0,
+          "target_phrases_matched": 1,
+          "target_phrases_total": 1,
+          "turn_count": 1,
+          "premature_cutoff": false,
+          "eot_latencies_ms": [
+            398.0
+          ],
+          "billed_session_seconds": 5.33,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

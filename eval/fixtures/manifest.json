@@ -1,0 +1,108 @@
+{
+  "sample_rate": 16000,
+  "encoding": "pcm_s16le",
+  "channels": 1,
+  "note": "Synthetic baseline fixtures generated with AssemblyAI-TTS-1 for instant reproducibility. Replace with real customer learner recordings during POV.",
+  "cases": [
+    {
+      "id": "cs_spanish_check",
+      "label": "EN->ES Code-Switch",
+      "category": "code_switching",
+      "language": "Spanish",
+      "file": "cs_spanish_check.wav",
+      "reference_text": "How do you say la cuenta por favor when asking for the bill in Spanish?",
+      "target_phrases": [
+        "la cuenta por favor"
+      ],
+      "keyterms": [
+        "la cuenta por favor"
+      ],
+      "agent_context": "I am your Spanish tutor. Ask me how to say any phrase.",
+      "expected_max_turns": 1
+    },
+    {
+      "id": "cs_french_station",
+      "label": "EN->FR Code-Switch",
+      "category": "code_switching",
+      "language": "French",
+      "file": "cs_french_station.wav",
+      "reference_text": "Wait how do I ask o\u00f9 est la gare in French?",
+      "target_phrases": [
+        "o\u00f9 est la gare"
+      ],
+      "keyterms": [
+        "o\u00f9 est la gare"
+      ],
+      "agent_context": "I am your French tutor. Ask me how to say any phrase.",
+      "expected_max_turns": 1
+    },
+    {
+      "id": "repeat_spanish_table",
+      "label": "ES Repeat-Back",
+      "category": "target_phrase_repeat",
+      "language": "Spanish",
+      "file": "repeat_spanish_table.wav",
+      "reference_text": "Quisiera una mesa para dos por favor.",
+      "target_phrases": [
+        "Quisiera",
+        "una mesa para dos por favor"
+      ],
+      "keyterms": [
+        "Quisiera",
+        "una mesa para dos, por favor"
+      ],
+      "agent_context": "Repeat after me: Quisiera una mesa para dos, por favor.",
+      "expected_max_turns": 1
+    },
+    {
+      "id": "repeat_german_excuse",
+      "label": "DE Repeat-Back",
+      "category": "target_phrase_repeat",
+      "language": "German",
+      "file": "repeat_german_excuse.wav",
+      "reference_text": "Entschuldigung sprechen Sie Englisch?",
+      "target_phrases": [
+        "Entschuldigung",
+        "sprechen Sie Englisch"
+      ],
+      "keyterms": [
+        "Entschuldigung",
+        "sprechen Sie Englisch"
+      ],
+      "agent_context": "Repeat after me: Entschuldigung, sprechen Sie Englisch?",
+      "expected_max_turns": 1
+    },
+    {
+      "id": "hesitant_pause_es",
+      "label": "Hesitant Pause (850ms)",
+      "category": "hesitation_endpointing",
+      "language": "Spanish",
+      "file": "hesitant_pause_es.wav",
+      "reference_text": "Um how do you say I would like a coffee with oat milk in Spanish?",
+      "target_phrases": [
+        "coffee with oat milk"
+      ],
+      "keyterms": [
+        "caf\u00e9 con leche de avena"
+      ],
+      "agent_context": "Take your time and ask me how to say any phrase in Spanish.",
+      "expected_max_turns": 1
+    },
+    {
+      "id": "short_utterance_slower",
+      "label": "Short Utterance",
+      "category": "short_utterance",
+      "language": "Spanish",
+      "file": "short_utterance_slower.wav",
+      "reference_text": "Again slower please.",
+      "target_phrases": [
+        "slower please"
+      ],
+      "keyterms": [
+        "m\u00e1s despacio"
+      ],
+      "agent_context": "Say: Quisiera una mesa para dos, por favor.",
+      "expected_max_turns": 1
+    }
+  ]
+}

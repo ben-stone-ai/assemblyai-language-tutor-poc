@@ -1,0 +1,35 @@
+[project]
+name = "assemblyai-language-tutor-poc"
+version = "0.1.0"
+description = "Reference real-time language-learning voice agent and technical evaluation harness built on AssemblyAI (STT-3.7 Realtime Agent, LLM Gateway, and TTS-1)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "websockets>=14.0",
+    "httpx>=0.28.0",
+    "openai>=1.60.0",
+    "python-dotenv>=1.0.1",
+    "pydantic>=2.10.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
