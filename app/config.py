@@ -33,8 +33,8 @@ SUPPORTED_LANGUAGES: list[str] = [
 
 # Fast models verified on AssemblyAI LLM Gateway
 AVAILABLE_LLM_MODELS: list[str] = [
-    "qwen3.5-4b-32k-fast",
     "gemma-4-31b",
+    "qwen3.5-4b-32k-fast",
 ]
 
 
@@ -50,7 +50,7 @@ class Settings:
     tts_voice_id: str = "aai-kyla"
     tts_sample_rate: int = 24000
     tts_encoding: str = "pcm_s16le"
-    llm_model: str = "qwen3.5-4b-32k-fast"
+    llm_model: str = "gemma-4-31b"
     llm_base_url: str = "https://llm-gateway.assemblyai.com/v1"
     llm_api_key: str = ""
     idle_timeout_seconds: int = 90
@@ -81,7 +81,7 @@ def load_settings() -> Settings:
         region=region,
         stt_model=os.environ.get("STT_MODEL", "assemblyai-stt-3-7-realtime-agent").strip(),
         tts_voice_id=os.environ.get("TTS_VOICE_ID", "aai-kyla").strip(),
-        llm_model=os.environ.get("LLM_MODEL", "qwen3.5-4b-32k-fast").strip(),
+        llm_model=os.environ.get("LLM_MODEL", "gemma-4-31b").strip(),
         llm_base_url=os.environ.get(
             "LLM_BASE_URL", "https://llm-gateway.assemblyai.com/v1"
         ).strip(),
