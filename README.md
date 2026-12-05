@@ -66,16 +66,15 @@ For a rip-and-replace evaluation with a consumer language-learning app, the POC 
 2. **Consumer Unit Economics & Responsiveness**: Consumer subscriptions run on tight margins. Consolidating STT, LLM Gateway, and dual-socket TTS onto AssemblyAI keeps the full core stack under **$0.01 per learner minute** (<$0.10 per 10-minute session) while maintaining low voice-to-voice latency.
 3. **Low-Friction Migration & EU GDPR**: Engineering needs a clean swap without rewriting their transport stack, plus dedicated EU data residency (`streaming.eu.assemblyai.com` and `tts.eu.assemblyai.com`), Zero Data Retention, and PII controls for European learners.
 
-```mermaid
-flowchart TD
-    U1["1. Learner asks naturally\nAsks how to say a word or phrase, mixing languages or pausing mid-thought without toggling modes"]
-    U2["2. Tutor listens patiently and accurately\nHolds hesitant pauses open until the thought finishes and captures exact verbs and foreign words"]
-    U3["3. Tutor teaches clearly in two languages\nExplains briefly in English, speaks the phrase with a native accent, and invites you to try next"]
-    U4["4. Learner repeats the phrase aloud\nPractises saying it back naturally, with instant barge-in to interrupt or ask for it more slowly"]
-    U5["5. Optional extension: Attempt feedback & next step\nChecks how close the attempt sounded, coaches missed sounds to retry, or guides to a next phrase"]
+### Target Learner Flow
 
-    U1 --> U2 --> U3 --> U4 --> U5
-```
+| Step | What Happens | Why It Matters for Retention |
+| :--- | :--- | :--- |
+| **1. Learner asks naturally** | Asks how to say a word or phrase, mixing languages or pausing mid-thought without toggling modes | Removes friction and lets beginners speak naturally from the first turn |
+| **2. Tutor listens patiently** | Holds hesitant pauses open until the thought finishes and captures exact verbs and foreign words | Prevents premature cutoffs and misheard target phrases |
+| **3. Tutor teaches bilingually** | Explains briefly in English, speaks the phrase with a native accent, and invites the learner to try | Keeps coaching clear while modelling authentic native pronunciation |
+| **4. Learner repeats aloud** | Practises saying the phrase back naturally, with instant barge-in to interrupt or ask for it slower | Feels like a real human tutor instead of a walkie-talkie |
+| **5. Optional attempt feedback** | Checks how close the attempt sounded, coaches missed sounds to retry, or moves to the next phrase | Builds speaking confidence with honest, actionable feedback |
 
 ---
 
@@ -83,16 +82,15 @@ flowchart TD
 
 The architecture keeps focus squarely on the core product experience (a learner asks how to say a word or phrase, and the tutor teaches it naturally) while isolating optional repeat-back grading in a clean downstream module (`app/pronunciation.py`).
 
-```mermaid
-flowchart TD
-    S1["1. Learner Speaks\nStreams 16kHz mono PCM audio over WebSocket (handles code-switching and hesitant learner pauses)"]
-    S2["2. AssemblyAI STT-3.7 Realtime Agent\nSingle-stream 32-language detection + hybrid semantic endpointing (min/max_turn_silence and VAD)"]
-    S3["3. AssemblyAI LLM Gateway\nReturns structured JSON with semantic intent (is_attempt), bilingual segments, and card metadata"]
-    S4["4. Dual Prewarmed AssemblyAI-TTS-1\nRoutes English coaching to language=english and target phrases to language=target (Cancel ready)"]
-    S5["5. Optional Module: Attempt Grading (app/pronunciation.py)\nGated by looks_like_attempt -> lexical word match or Azure Speech per-word and IPA phoneme score"]
+**End-to-End Turn Pipeline:** `Browser Mic (16kHz PCM)` -> `AssemblyAI STT-3.7 Agent` -> `AssemblyAI LLM Gateway` -> `Dual AssemblyAI-TTS-1 Sockets` (+ optional `app/pronunciation.py` on repeat-back turns)
 
-    S1 --> S2 --> S3 --> S4 --> S5
-```
+| Stage | Component | Responsibility & Wire Protocol |
+| :--- | :--- | :--- |
+| **1. Audio Capture** | Browser (`AudioWorklet`) -> FastAPI WebSocket | Streams 16kHz mono `pcm_s16le` frames over WebSocket with instant barge-in support |
+| **2. Streaming STT** | `assemblyai-stt-3-7-realtime-agent` | Single-stream 32-language detection, code-switching, and hybrid semantic endpointing (`min/max_turn_silence`, VAD, live `UpdateConfiguration`) |
+| **3. Structured Reasoning** | AssemblyAI LLM Gateway (`gemma-4-31b` / `qwen3.5-4b-32k-fast`) | Returns structured JSON with semantic intent (`is_attempt`), bilingual segments, and phrase-card metadata |
+| **4. Bilingual Speech** | Dual Prewarmed `AssemblyAI-TTS-1` Sockets | Routes English coaching to `language=english` and target phrases to `language=<target>` on the same `voice_id` (`Cancel` barge-in ready) |
+| **5. Attempt Grading (Optional)** | `app/pronunciation.py` (gated by `looks_like_attempt`) | Isolated repeat-back scoring via zero-dependency `lexical` match or deterministic Azure AI Speech per-word + IPA phoneme grading |
 
 ### Key Design Decisions & Trade-Offs
 
