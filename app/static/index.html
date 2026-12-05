@@ -3,1114 +3,360 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AssemblyAI Language Tutor | Reference Voice Agent POC</title>
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --surface: #121826;
-      --surface-2: #192235;
-      --border: #26324d;
-      --text: #eef2ff;
-      --muted: #94a3b8;
-      --accent: #4f7cff;
-      --accent-soft: rgba(79, 124, 255, 0.16);
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.16);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.16);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 18px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .logo-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
-    }
-    .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-    .pill {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .pill.live { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
-    .pill.eu { background: var(--accent-soft); border-color: rgba(79, 124, 255, 0.4); color: #93c5fd; }
-
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    select, input[type="text"] {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 9px;
-      font-size: 12px;
-      outline: none;
-    }
-    select:focus, input[type="text"]:focus { border-color: var(--accent); }
-
-    button {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    button:hover:not(:disabled) { border-color: var(--accent); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-    button.primary:hover:not(:disabled) { filter: brightness(1.08); }
-    button.danger {
-      background: var(--red-soft);
-      border-color: rgba(239, 68, 68, 0.5);
-      color: #fca5a5;
-    }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 14px;
-      padding: 14px 18px;
-      min-height: 0;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    /* Keyterms dynamic injection bar */
-    .keyterms-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 14px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .keyterms-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      flex: 1;
-    }
-    .keyterm-chip {
-      font-size: 11px;
-      font-family: var(--mono);
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(79, 124, 255, 0.45);
-      color: #bfdbfe;
-      transition: transform 0.2s ease, background 0.2s ease;
-    }
-    .keyterm-chip.inactive {
-      background: rgba(148, 163, 184, 0.08);
-      border-color: var(--border);
-      color: var(--muted);
-      text-decoration: line-through;
-    }
-    .keyterm-chip.flash {
-      background: var(--green-soft);
-      border-color: var(--green);
-      color: #6ee7b7;
-      transform: scale(1.05);
-    }
-
-    .toggle-wrap {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-    .toggle-wrap input { accent-color: var(--green); width: 15px; height: 15px; cursor: pointer; }
-
-    /* Transcript Stream */
-    .chat-log {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .empty-state {
-      margin: auto;
-      text-align: center;
-      max-width: 440px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.55;
-    }
-    .empty-state strong { color: var(--text); }
-
-    .msg {
-      max-width: 88%;
-      padding: 10px 13px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      line-height: 1.5;
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: var(--accent-soft);
-      border: 1px solid rgba(79, 124, 255, 0.35);
-    }
-    .msg.user.partial {
-      opacity: 0.78;
-      font-style: italic;
-      border-style: dashed;
-    }
-    .msg.assistant {
-      align-self: flex-start;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-    .msg.system {
-      align-self: center;
-      font-size: 11.5px;
-      color: var(--muted);
-      background: transparent;
-      border: 1px dashed var(--border);
-      padding: 5px 10px;
-    }
-    .msg-meta {
-      font-size: 10.5px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--mono);
-    }
-
-    .wb-word {
-      display: inline;
-      padding: 1px 2px;
-      border-radius: 4px;
-      transition: background 0.08s ease, color 0.08s ease;
-    }
-    .wb-word.active {
-      background: var(--accent);
-      color: #ffffff;
-    }
-
-    /* Footer input & sample fixtures */
-    .chat-footer {
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: var(--surface);
-    }
-    .mic-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .meter-track {
-      width: 90px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--green), var(--accent));
-      transition: width 0.07s linear;
-    }
-    .text-fallback {
-      flex: 1;
-      display: flex;
-      gap: 6px;
-      min-width: 220px;
-    }
-    .text-fallback input { flex: 1; }
-
-    .fixtures-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .fixtures-label {
-      font-size: 11px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .fixture-btn {
-      font-size: 11px;
-      padding: 4px 8px;
-      background: rgba(79, 124, 255, 0.09);
-      border-color: rgba(79, 124, 255, 0.3);
-      color: #c7d2fe;
-    }
-
-    /* Right column telemetry stack */
-    .right-col {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      padding: 12px;
-    }
-    .metric-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 11px;
-    }
-    .metric-label {
-      font-size: 10.5px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .metric-val {
-      font-size: 19px;
-      font-weight: 700;
-      font-family: var(--mono);
-      margin-top: 3px;
-      color: var(--text);
-    }
-    .metric-val.good { color: #6ee7b7; }
-    .metric-sub {
-      font-size: 10.5px;
-      color: var(--muted);
-      font-family: var(--mono);
-      margin-top: 2px;
-    }
-
-    .eval-summary {
-      padding: 10px 12px;
-      font-size: 11.5px;
-      color: var(--muted);
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-    .eval-kv {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 8px;
-      font-family: var(--mono);
-    }
-    .eval-kv span { display: block; font-size: 10px; color: var(--muted); }
-    .eval-kv strong { font-size: 12.5px; color: #6ee7b7; }
-
-    .wire-log {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px 12px;
-      font-family: var(--mono);
-      font-size: 11px;
-      line-height: 1.45;
-      background: #080b12;
-    }
-    .wire-entry {
-      margin-bottom: 6px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(38, 50, 77, 0.5);
-      word-break: break-word;
-    }
-    .wire-dir-out { color: #93c5fd; font-weight: 700; }
-    .wire-dir-in { color: #6ee7b7; font-weight: 700; }
-    .wire-ch { color: var(--amber); font-weight: 600; }
-    .wire-json { color: #cbd5e1; }
-  </style>
+  <title>AssemblyAI Language Tutor | Reference Voice Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="logo-dot"></span>
-      <h1>AssemblyAI Language Tutor</h1>
-      <span class="pill">Single-Key: STT-3.7 Agent + LLM Gateway + TTS-1</span>
-      <span id="statusPill" class="pill">Disconnected</span>
-    </div>
-
-    <div class="controls">
-      <select id="languageSelect" title="Target Language">
-        <option value="Spanish">Spanish</option>
-        <option value="French">French</option>
-        <option value="German">German</option>
-        <option value="Italian">Italian</option>
-        <option value="Portuguese">Portuguese</option>
-      </select>
-
-      <select id="regionSelect" title="AssemblyAI Data Residency">
-        <option value="eu">Region: EU (GDPR)</option>
-        <option value="us">Region: US</option>
-      </select>
-
-      <select id="sttModelSelect" title="STT Model Tier">
-        <option value="assemblyai-stt-3-7-realtime-agent">STT-3.7 Agent ($0.45/hr)</option>
-        <option value="assemblyai-stt-3-7-realtime">STT-3.7 Realtime ($0.30/hr)</option>
-      </select>
-
-      <select id="llmModelSelect" title="AssemblyAI LLM Gateway Model">
-        <option value="gemma-4-31b">LLM: gemma-4-31b (Best Tutor)</option>
-        <option value="qwen3.5-4b-32k-fast">LLM: qwen3.5-4b-32k-fast (Fastest)</option>
-      </select>
-
-      <button id="startBtn" class="primary">Start Voice Session</button>
-      <button id="stopBtn" class="danger" disabled>Stop & Terminate</button>
-    </div>
-  </header>
-
   <main>
-    <!-- LEFT COLUMN: Voice Tutor + Dynamic Keyterms Loop -->
-    <section class="panel">
-      <div class="panel-header">
-        <span>Live Conversation &amp; Synchronized Word Highlighting</span>
-        <span id="bargeInBadge" class="pill">Full-Duplex Barge-In Ready</span>
-      </div>
-
-      <div class="keyterms-bar">
-        <div class="keyterms-left">
-          <span style="font-size:11px;font-weight:700;color:var(--muted);">DYNAMIC KEYTERMS:</span>
-          <div id="keytermsList" style="display:flex;gap:6px;flex-wrap:wrap;">
-            <span class="pill">Waiting for tutor phrase...</span>
-          </div>
-        </div>
-        <label class="toggle-wrap" title="Toggle live UpdateConfiguration keyterms_prompt A/B">
-          <input type="checkbox" id="keytermsToggle" checked />
-          <span id="keytermsToggleLabel">Keyterms ON</span>
-        </label>
-      </div>
-
-      <div id="chatLog" class="chat-log">
-        <div class="empty-state">
-          <p><strong>Click "Start Voice Session"</strong> and ask how to say any phrase in your target language.</p>
-          <p style="margin-top:8px;">Example: <em>"How do I ask for the check in Spanish?"</em> then repeat the phrase back to watch <strong>dynamic keyterms_prompt</strong> and <strong>semantic endpointing</strong> in action.</p>
+    <!-- TOP HEADER: Editorial Title + Language + Live Status & Cost Meter -->
+    <header>
+      <div class="brand-group">
+        <span class="aai-mark" aria-hidden="true">A</span>
+        <h1>AssemblyAI Language Tutor</h1>
+        <div class="lang-pill-wrap" title="Target language taught by Kyla (cross-lingual AssemblyAI-TTS-1)">
+          <span>Teach</span>
+          <select id="languageSelect" aria-label="Target language">
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+            <option value="German">German</option>
+            <option value="Italian">Italian</option>
+            <option value="Portuguese">Portuguese</option>
+          </select>
         </div>
       </div>
 
-      <div class="chat-footer">
-        <div class="mic-row">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;">MIC 16kHz PCM:</span>
-          <div class="meter-track"><div id="micMeter" class="meter-fill"></div></div>
-          <label class="toggle-wrap" style="font-size:11px;font-weight:500;color:var(--muted);" title="Useful if demoing on laptop speakers without headphones">
-            <input type="checkbox" id="muteWhileSpeaking" />
-            <span>Auto-mute while speaking</span>
-          </label>
-          <div class="text-fallback">
-            <input id="textInput" type="text" placeholder="Or type a turn to test LLM + TTS + Keyterms..." disabled />
-            <button id="sendTextBtn" disabled>Send</button>
-          </div>
+      <div class="header-right">
+        <span class="status" id="statusIndicator"><span id="statusText">idle</span></span>
+        <div class="meter" title="Live session duration, billed cost, and projected cost per 1,000 learner minutes">
+          <span id="headerElapsed">0:00</span>
+          <span class="meter-sep">|</span>
+          <strong id="headerCost">$0.0000</strong>
+          <span class="meter-sep">|</span>
+          <span id="headerProjected">~$9.30 / 1,000 min</span>
         </div>
-        <div id="fixturesRow" class="fixtures-row" style="display:none;">
-          <span class="fixtures-label">Stream Sample 16kHz Clip:</span>
-        </div>
+        <button class="ghost" id="toggleInspectorBtn">Hide inspector</button>
       </div>
-    </section>
+    </header>
 
-    <!-- RIGHT COLUMN: Telemetry HUD + Unit Economics + Wire Inspector -->
-    <section class="right-col">
-      <!-- Per-Hop Latency & Unit Economics -->
-      <div class="panel" style="flex:0 0 auto;">
-        <div class="panel-header">
-          <span>Live Telemetry &amp; Consumer Unit Economics</span>
-          <span id="sessionClock" style="font-family:var(--mono);">0.0s | Idle Guard: 90s</span>
+    <!-- TWO-PANE WORKSPACE -->
+    <div class="panes">
+      <!-- LEFT PANE: Growing Phrase Completions + Live Voice Subtitle + Controls + Settings Overlay -->
+      <section class="pane chat-pane" id="chatPane">
+        <div class="pane-head">
+          <span class="eyebrow">Phrase Completions</span>
+          <div class="pane-head-right">
+            <div class="stack-strip">
+              <span class="stack-pill" id="stackSttPill">STT-3.7 Agent</span>
+              <span class="stack-pill" id="stackLlmPill">gemma-4-31b</span>
+              <span class="stack-pill" id="stackTtsPill">TTS-1 (EU)</span>
+              <span class="stack-pill" id="bargeInBadge">Interrupt ready</span>
+            </div>
+            <button
+              type="button"
+              class="icon-btn"
+              id="settingsBtn"
+              aria-label="Open session settings"
+              aria-expanded="false"
+              title="Session settings (turn detection, model, voice, region)"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span>Settings</span>
+            </button>
+          </div>
         </div>
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <div class="metric-label">Voice-to-Voice (Last)</div>
-            <div id="metricV2V" class="metric-val good">--</div>
-            <div id="metricV2VPct" class="metric-sub">p50 -- | p95 --</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Per-Hop (STT | LLM | TTS)</div>
-            <div id="metricHops" class="metric-val" style="font-size:13.5px;margin-top:7px;">-- | -- | --</div>
-            <div id="metricConf" class="metric-sub">EoT conf: --</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Projected / 1k Learner Min</div>
-            <div id="metricCost1k" class="metric-val good">$9.30</div>
-            <div id="metricCost10m" class="metric-sub">10-min session: $0.093</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-label">Current Session Cost</div>
-            <div id="metricSessionCost" class="metric-val">$0.0000</div>
-            <div id="metricChars" class="metric-sub">0 TTS chars | 0 turns</div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Latest Offline Eval Harness Snapshot (if generated) -->
-      <div id="evalCard" class="panel" style="flex:0 0 auto;display:none;">
-        <div class="panel-header">
-          <span>Benchmark Snapshot (eval/run_eval.py)</span>
-          <span id="evalBadge" class="pill eu">Apples-to-Apples</span>
+        <!-- Single-Line Live Caption Strip (Realtime STT partials + Bilingual TTS Caption) -->
+        <div class="live-caption-bar" id="liveCaptionBar">
+          <span class="caption-who" id="captionWho">Voice</span>
+          <div class="caption-text muted" id="captionText">Click Start call and ask how to say any word or phrase...</div>
         </div>
-        <div id="evalSummary" class="eval-summary"></div>
-      </div>
 
-      <!-- Live AssemblyAI Wire Protocol Inspector -->
-      <div class="panel" style="flex:1;min-height:160px;">
-        <div class="panel-header">
-          <span>AssemblyAI Wire Protocol Inspector</span>
-          <button id="clearWireBtn" style="padding:2px 7px;font-size:10.5px;">Clear</button>
+        <!-- Growing List of Phrase Completion Cards -->
+        <div id="phraseList" class="pane-body">
+          <div class="empty-state">
+            <h2>Ask how to say any phrase.</h2>
+            <p>Start a call and ask something like <em>"How do I ask for the check in Spanish?"</em></p>
+            <p style="margin-top:8px;">Each translation appears as a clean two-line card (English + target language), tracks your spoken attempt live word-by-word, and scores your pronunciation out of three stars.</p>
+          </div>
         </div>
-        <div id="wireLog" class="wire-log">
-          <div style="color:var(--muted);">Start a session to inspect live v3 STT UpdateConfiguration, Turn, TTS WordBoundaries, and Terminate frames.</div>
+
+        <!-- Footer: Mic picker + START/END CALL + Sample 16kHz Clips + Text Fallback -->
+        <div class="pane-foot">
+          <div class="foot-primary">
+            <select id="micSelect" aria-label="Microphone">
+              <option value="">Default microphone</option>
+            </select>
+            <div class="mic-meter-wrap" title="Live 16kHz PCM microphone input level">
+              <div class="meter-track"><div id="micMeter" class="meter-fill"></div></div>
+            </div>
+            <label class="toggle-inline" style="color:var(--text-muted);" title="Recommended when demoing on laptop speakers without headphones">
+              <input type="checkbox" id="muteWhileSpeaking" />
+              <span>Auto-mute</span>
+            </label>
+            <button id="callBtn" class="cta-primary">Start call</button>
+          </div>
+
+          <div class="foot-secondary">
+            <div class="text-fallback">
+              <input id="textInput" type="text" placeholder="Or type a message (e.g., How do I say thank you in Spanish?)..." disabled />
+              <button id="sendTextBtn" class="btn-subtle" disabled>Send</button>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+
+        <!-- SETTINGS OVERLAY (Opens over the chat pane so Telemetry/Events remain visible) -->
+        <div class="settings-overlay" id="settingsOverlay" hidden>
+          <div class="settings-head">
+            <div class="settings-title-group">
+              <span class="eyebrow" style="color:var(--text-dark);">Session Settings</span>
+              <span class="settings-sub">Live AssemblyAI STT, LLM Gateway, and TTS-1 controls</span>
+            </div>
+            <button type="button" class="btn-subtle" id="closeSettingsBtn">Done</button>
+          </div>
+
+          <div class="settings-body">
+            <div class="levers-stack">
+              <div class="lever-section-title">1. Speech-to-Text &amp; Turn Detection (v3 WS)</div>
+
+              <div class="settings-grid-2">
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">min_turn_silence</span>
+                    <span class="scope-tag live">Live mid-stream</span>
+                  </div>
+                  <p class="lever-desc">Silence (ms) before finalizing once speech sounds semantically complete (128ms balanced default for snappy replies).</p>
+                  <div class="slider-row">
+                    <input type="range" id="minSilenceRange" min="128" max="1024" step="64" value="128" />
+                    <span class="slider-val" id="minSilenceVal">128 ms</span>
+                  </div>
+                </div>
+
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">max_turn_silence</span>
+                    <span class="scope-tag live">Live mid-stream</span>
+                  </div>
+                  <p class="lever-desc">Hard silence ceiling (ms) when a thought sounds unfinished (1920ms holds hesitant learner pauses open for accuracy).</p>
+                  <div class="slider-row">
+                    <input type="range" id="maxSilenceRange" min="640" max="2560" step="128" value="1920" />
+                    <span class="slider-val" id="maxSilenceVal">1920 ms</span>
+                  </div>
+                </div>
+
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">vad_threshold</span>
+                    <span class="scope-tag connect">Connect-time</span>
+                  </div>
+                  <p class="lever-desc">Loudness gate (0.10-0.80) for STT and barge-in. Higher rejects cafe noise or speaker bleed.</p>
+                  <div class="slider-row">
+                    <input type="range" id="vadRange" min="0.10" max="0.80" step="0.05" value="0.40" />
+                    <span class="slider-val" id="vadVal">0.40</span>
+                  </div>
+                </div>
+
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">agent_context</span>
+                    <span class="scope-tag live">Live mid-stream</span>
+                  </div>
+                  <p class="lever-desc">Off by default so repeat-back pronunciation stays unbiased. Enable to send Kyla's last reply via <code>UpdateConfiguration</code>.</p>
+                  <label class="toggle-inline">
+                    <input type="checkbox" id="agentContextToggle" />
+                    <span id="agentContextLabel">Agent Context OFF</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="lever-section-title">2. LLM Gateway, Voice &amp; Data Residency</div>
+
+              <div class="settings-grid-2">
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">llm_model (LLM Gateway)</span>
+                    <span class="scope-tag turn">Per-turn</span>
+                  </div>
+                  <p class="lever-desc">Same <code>ASSEMBLYAI_API_KEY</code>. Pick <code>gemma-4-31b</code> for coaching or <code>qwen3.5-4b-32k-fast</code> for lowest TTFT.</p>
+                  <select id="llmModelSelect">
+                    <option value="gemma-4-31b">gemma-4-31b (Best Bilingual Coaching)</option>
+                    <option value="qwen3.5-4b-32k-fast">qwen3.5-4b-32k-fast (Lowest TTFT)</option>
+                  </select>
+                </div>
+
+                <div class="lever-card">
+                  <div class="lever-top">
+                    <span class="lever-name">region (EU GDPR vs. US)</span>
+                    <span class="scope-tag connect">Connect-time</span>
+                  </div>
+                  <p class="lever-desc">Routes STT and TTS WebSockets to dedicated AWS EU endpoints (automatic no-training) or US endpoints.</p>
+                  <select id="regionSelect">
+                    <option value="eu">EU (streaming.eu / tts.eu - GDPR)</option>
+                    <option value="us">US (streaming / tts.us)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="lever-card">
+                <div class="lever-top">
+                  <span class="lever-name">voice_id (AssemblyAI-TTS-1)</span>
+                  <span class="scope-tag connect">Connect-time</span>
+                </div>
+                <p class="lever-desc">Built-in multilingual voice or paste any instant-cloned voice ID ($15 / 1M chars, ~90-190ms TTFA).</p>
+                <div class="settings-grid-2">
+                  <select id="ttsVoiceSelect">
+                    <option value="aai-kyla">aai-kyla (Kyla - Default Multilingual Tutor)</option>
+                    <option value="aai-audrey">aai-audrey (Audrey - Warm Conversational)</option>
+                    <option value="aai-steven">aai-steven (Steven - Clear Instructional)</option>
+                  </select>
+                  <input type="text" id="customVoiceInput" placeholder="Optional: custom / cloned voice_id..." />
+                </div>
+              </div>
+
+              <!-- Optional Modular Extension: Repeat-Back Grading (isolated in app/pronunciation.py) -->
+              <details class="lever-card" open style="background:var(--surface);">
+                <summary class="lever-top" style="cursor:pointer;list-style:none;">
+                  <span class="lever-name">Optional Module: Attempt Grading</span>
+                  <span class="scope-tag live">app/pronunciation.py</span>
+                </summary>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                  <p class="lever-desc">Pluggable downstream repeat-back scorer (zero STT confidence gating). Quickstart checks word coverage (0 extra keys); Production uses Azure Speech Pronunciation Assessment for deterministic per-word and IPA phoneme scores (~300ms).</p>
+                  <select id="gradingBackendSelect">
+                    <option value="lexical" selected>Quickstart: Lexical Word Match (0 extra keys/deps)</option>
+                    <option value="azure">Production: Azure Pronunciation Assessment (AZURE_SPEECH_KEY)</option>
+                  </select>
+                  <p id="gradingBackendHint" class="lever-desc" style="display:none;font-family:var(--font-mono);font-size:11px;color:var(--amber-600);"></p>
+                  <div class="settings-grid-2">
+                    <select id="strictnessSelect">
+                      <option value="lenient">Lenient (60% pass)</option>
+                      <option value="balanced" selected>Balanced (70% pass)</option>
+                      <option value="strict">Strict (82% pass)</option>
+                    </select>
+                    <div class="slider-row">
+                      <input type="range" id="strictnessRange" min="50" max="95" step="1" value="70" />
+                      <span class="slider-val" id="strictnessVal">70%</span>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANE: Single-Screen Telemetry & Evals + Raw Wire Events -->
+      <section class="pane" id="sidePane">
+        <div class="pane-head">
+          <span class="tabs">
+            <button class="ghost on" id="tabTelemetry">Telemetry &amp; Evals</button>
+            <button class="ghost" id="tabEvents">Events</button>
+          </span>
+          <button class="ghost" id="clearWireBtn" hidden>Clear</button>
+        </div>
+
+        <!-- TAB 1: LIVE TELEMETRY & SEQUENTIAL PIPELINE EVALS -->
+        <div class="pane-body telemetry-body" id="panelTelemetry">
+          <div class="section-head-row">
+            <span class="lever-section-title">Live Turn Latency (Sequential)</span>
+            <span class="scope-tag live">Real-time</span>
+          </div>
+
+          <!-- 3-Hop Sequential Latency Strip: TTFS -> LLM TTFT -> TTFA -->
+          <div class="latency-hops">
+            <div class="hop-card">
+              <div class="hop-label">1. Speech (TTFS)</div>
+              <div id="metricSttTtfs" class="hop-val">--</div>
+              <div class="hop-sub">Final transcript</div>
+            </div>
+            <div class="hop-arrow" aria-hidden="true">-&gt;</div>
+            <div class="hop-card">
+              <div class="hop-label">2. Tutor (TTFT)</div>
+              <div id="metricLlmTtft" class="hop-val">--</div>
+              <div class="hop-sub">Reply generated</div>
+            </div>
+            <div class="hop-arrow" aria-hidden="true">-&gt;</div>
+            <div class="hop-card">
+              <div class="hop-label">3. Voice (TTFA)</div>
+              <div id="metricTtsTtfa" class="hop-val">--</div>
+              <div class="hop-sub">First audio heard</div>
+            </div>
+          </div>
+
+          <div class="v2v-strip">
+            <div class="v2v-row">
+              <span class="v2v-label">End-to-End Turn Latency</span>
+              <strong id="metricV2V" class="v2v-val">--</strong>
+              <span id="metricV2VPct" class="v2v-meta">Median -- | p95 --</span>
+            </div>
+            <div class="v2v-row v2v-row-sub">
+              <span class="v2v-sub-label">End-of-Turn Confidence</span>
+              <span id="metricConf" class="v2v-sub-val">--</span>
+            </div>
+          </div>
+
+          <!-- Itemized Voice Layer Cost Breakdown (STT + TTS) -->
+          <div class="cost-card">
+            <div class="cost-card-head">
+              <div>
+                <span class="eyebrow" style="color:var(--text-dark);">Voice Layer Cost (STT + TTS)</span>
+                <span class="cost-card-sub">AssemblyAI speech &amp; voice cost (excludes LLM)</span>
+              </div>
+              <span id="metricCost1k" class="cost-badge">$9.30 / 1,000 min</span>
+            </div>
+
+            <div class="cost-table">
+              <div class="cost-row cost-row-head">
+                <span>Component</span>
+                <span class="num">Session</span>
+                <span class="num">Per 1,000 Min</span>
+              </div>
+              <div class="cost-row">
+                <span class="cost-comp"><strong>Speech-to-Text</strong> <small>STT-3.7 Agent ($0.45/hr)</small></span>
+                <span id="metricSttCost" class="num">$0.0000</span>
+                <span id="metricStt1k" class="num">$7.50</span>
+              </div>
+              <div class="cost-row">
+                <span class="cost-comp"><strong>Text-to-Speech</strong> <small>TTS-1 ($15 / 1M chars)</small></span>
+                <span id="metricTtsCost" class="num">$0.0000</span>
+                <span id="metricTts1k" class="num">$1.80</span>
+              </div>
+              <div class="cost-row cost-row-total">
+                <span class="cost-comp"><strong>Total Voice Layer</strong> <small id="metricChars">0 spoken chars | 0 turns</small></span>
+                <strong id="metricSessionCost" class="num">$0.0000</strong>
+                <strong id="metricTotal1k" class="num cobalt">$9.30</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="lifecycle-strip" title="Streaming speech-to-text bills while the call stays open. Ending the call or idling for 90 seconds automatically closes the connection so idle tabs never rack up charges.">
+            <span class="lifecycle-label">Idle Billing Guard</span>
+            <span id="sessionClock" class="lifecycle-val">0.0s active | Auto-closes after 90s idle</span>
+          </div>
+
+          <div id="evalCard" class="eval-box" style="display:none;">
+            <div class="eval-box-head">
+              <div>
+                <span class="eyebrow" style="color:var(--text-dark);">Pipeline Evals (Sequential)</span>
+                <span class="eval-box-sub" id="evalSubtitle">Audio In -&gt; Speech-to-Text -&gt; Turn-Taking -&gt; Voice Out</span>
+              </div>
+              <span class="scope-tag turn">eval/run_eval.py</span>
+            </div>
+            <ol id="evalSummary" class="eval-list"></ol>
+          </div>
+        </div>
+
+        <!-- TAB 2: RAW WIRE EVENTS -->
+        <div class="pane-body" id="panelEvents" hidden>
+          <div id="wireLog">
+            <div style="color:var(--text-faint);">Every AssemblyAI STT and TTS control frame (Begin, UpdateConfiguration, Turn, SpeechStarted, FlushDone, Cancel, Terminate) streams here live.</div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <script>
-    // --- DOM Elements ---
-    const statusPill = document.getElementById("statusPill");
-    const languageSelect = document.getElementById("languageSelect");
-    const regionSelect = document.getElementById("regionSelect");
-    const sttModelSelect = document.getElementById("sttModelSelect");
-    const llmModelSelect = document.getElementById("llmModelSelect");
-    const startBtn = document.getElementById("startBtn");
-    const stopBtn = document.getElementById("stopBtn");
-    const keytermsToggle = document.getElementById("keytermsToggle");
-    const keytermsToggleLabel = document.getElementById("keytermsToggleLabel");
-    const keytermsList = document.getElementById("keytermsList");
-    const chatLog = document.getElementById("chatLog");
-    const micMeter = document.getElementById("micMeter");
-    const muteWhileSpeaking = document.getElementById("muteWhileSpeaking");
-    const textInput = document.getElementById("textInput");
-    const sendTextBtn = document.getElementById("sendTextBtn");
-    const fixturesRow = document.getElementById("fixturesRow");
-    const wireLog = document.getElementById("wireLog");
-    const clearWireBtn = document.getElementById("clearWireBtn");
-    const bargeInBadge = document.getElementById("bargeInBadge");
-
-    // Telemetry DOM
-    const sessionClock = document.getElementById("sessionClock");
-    const metricV2V = document.getElementById("metricV2V");
-    const metricV2VPct = document.getElementById("metricV2VPct");
-    const metricHops = document.getElementById("metricHops");
-    const metricConf = document.getElementById("metricConf");
-    const metricCost1k = document.getElementById("metricCost1k");
-    const metricCost10m = document.getElementById("metricCost10m");
-    const metricSessionCost = document.getElementById("metricSessionCost");
-    const metricChars = document.getElementById("metricChars");
-    const evalCard = document.getElementById("evalCard");
-    const evalSummary = document.getElementById("evalSummary");
-
-    // --- State ---
-    let ws = null;
-    let sessionActive = false;
-    let micStream = null;
-    let micCtx = null;
-    let micWorkletNode = null;
-    let playbackCtx = null;
-    let nextPlayTime = 0;
-    let activeAudioSources = [];
-    let isAgentAudioPlaying = false;
-    let partialBubbleEl = null;
-    const assistantBubbles = new Map(); // turn_id -> { el, bodyEl, text, audioStartCtxTime }
-    let wordHighlightTimers = [];
-    let ttsSampleRate = 24000;
-    let idleTimeoutSeconds = 90;
-
-    // Inline AudioWorklet processor: downsamples mic Float32 -> 16kHz Int16 PCM (100ms chunks)
-    const WORKLET_CODE = `
-      class Pcm16kProcessor extends AudioWorkletProcessor {
-        constructor() {
-          super();
-          this.targetRate = 16000;
-          this.chunkSize = 1600; // 100ms at 16kHz
-          this.buffer = [];
-          this.ratio = sampleRate / this.targetRate;
-          this.phase = 0;
-        }
-        process(inputs) {
-          const input = inputs[0];
-          if (!input || !input[0]) return true;
-          const samples = input[0];
-          let sumSq = 0;
-          for (let i = 0; i < samples.length; i++) sumSq += samples[i] * samples[i];
-          const rms = Math.sqrt(sumSq / samples.length);
-
-          while (this.phase < samples.length) {
-            const idx = Math.floor(this.phase);
-            const s = Math.max(-1, Math.min(1, samples[idx]));
-            this.buffer.push(s < 0 ? s * 0x8000 : s * 0x7fff);
-            this.phase += this.ratio;
-          }
-          this.phase -= samples.length;
-
-          if (this.buffer.length >= this.chunkSize) {
-            const out = new Int16Array(this.chunkSize);
-            for (let i = 0; i < this.chunkSize; i++) out[i] = this.buffer[i];
-            this.buffer = this.buffer.slice(this.chunkSize);
-            this.port.postMessage({ pcm: out.buffer, rms }, [out.buffer]);
-          }
-          return true;
-        }
-      }
-      registerProcessor("pcm16k-processor", Pcm16kProcessor);
-    `;
-
-    // --- Init config & fixtures ---
-    async function loadInitialConfig() {
-      try {
-        const res = await fetch("/api/config");
-        const cfg = await res.json();
-        ttsSampleRate = cfg.tts_sample_rate || 24000;
-        idleTimeoutSeconds = cfg.idle_timeout_seconds || 90;
-        regionSelect.value = cfg.default_region || "eu";
-        sttModelSelect.value = cfg.default_stt_model || "assemblyai-stt-3-7-realtime-agent";
-        llmModelSelect.value = cfg.default_llm_model || "gemma-4-31b";
-        sessionClock.textContent = `0.0s | Idle Guard: ${idleTimeoutSeconds}s`;
-
-        if (!cfg.api_key_configured) {
-          appendSystemMsg("ASSEMBLYAI_API_KEY is not configured in poc/.env.");
-        }
-
-        if (cfg.fixtures && cfg.fixtures.length > 0) {
-          fixturesRow.style.display = "flex";
-          cfg.fixtures.forEach((f) => {
-            const btn = document.createElement("button");
-            btn.className = "fixture-btn";
-            btn.textContent = f.label;
-            btn.title = f.reference_text;
-            btn.disabled = true;
-            btn.dataset.fixtureId = f.id;
-            btn.addEventListener("click", () => {
-              if (ws && sessionActive) {
-                ws.send(JSON.stringify({ type: "stream_fixture", fixture_id: f.id }));
-              }
-            });
-            fixturesRow.appendChild(btn);
-          });
-        }
-
-        if (cfg.latest_eval && cfg.latest_eval.summary) {
-          renderEvalSnapshot(cfg.latest_eval.summary);
-        }
-      } catch (err) {
-        console.error("Failed to load config:", err);
-      }
-    }
-
-    function renderEvalSnapshot(s) {
-      evalCard.style.display = "flex";
-      const off = s.keyterms_off_recall_pct != null ? `${s.keyterms_off_recall_pct}%` : "--";
-      const on = s.keyterms_on_recall_pct != null ? `${s.keyterms_on_recall_pct}%` : "--";
-      const wer = s.overall_wer_pct != null ? `${s.overall_wer_pct}%` : "--";
-      const cutoff = s.premature_cutoff_rate_pct != null ? `${s.premature_cutoff_rate_pct}%` : "--";
-      const lat = s.eot_latency_p50_ms != null ? `${s.eot_latency_p50_ms}ms` : "--";
-      evalSummary.innerHTML = `
-        <div class="eval-kv"><span>Target-Phrase Recall (OFF -> ON)</span><strong>${off} -> ${on}</strong></div>
-        <div class="eval-kv"><span>Code-Switching WER (Keyterms ON)</span><strong>${wer}</strong></div>
-        <div class="eval-kv"><span>Premature Cutoff Rate</span><strong>${cutoff}</strong></div>
-        <div class="eval-kv"><span>End-of-Turn Latency (p50)</span><strong>${lat}</strong></div>
-      `;
-    }
-
-    // --- UI Helpers ---
-    function clearEmptyState() {
-      const empty = chatLog.querySelector(".empty-state");
-      if (empty) empty.remove();
-    }
-
-    function appendSystemMsg(text) {
-      clearEmptyState();
-      const div = document.createElement("div");
-      div.className = "msg system";
-      div.textContent = text;
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
-
-    function updatePartialBubble(text) {
-      if (!text) return;
-      clearEmptyState();
-      if (!partialBubbleEl) {
-        partialBubbleEl = document.createElement("div");
-        partialBubbleEl.className = "msg user partial";
-        partialBubbleEl.innerHTML = `<div class="msg-meta">Learner (streaming...)</div><div class="body"></div>`;
-        chatLog.appendChild(partialBubbleEl);
-      }
-      partialBubbleEl.querySelector(".body").textContent = text;
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
-
-    function finalizeUserBubble(msg) {
-      clearEmptyState();
-      if (partialBubbleEl) {
-        partialBubbleEl.remove();
-        partialBubbleEl = null;
-      }
-      const div = document.createElement("div");
-      div.className = "msg user";
-      const conf = msg.end_of_turn_confidence != null ? `EoT conf ${Number(msg.end_of_turn_confidence).toFixed(2)}` : "";
-      const lat = msg.stt_final_ms != null && msg.source !== "text" ? ` | ${Math.round(msg.stt_final_ms)}ms` : "";
-      const src = msg.source === "text" ? "Learner (text)" : `Learner (${conf}${lat})`;
-      div.innerHTML = `<div class="msg-meta">${src}</div><div class="body"></div>`;
-      div.querySelector(".body").textContent = msg.transcript;
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
-
-    function getOrCreateAssistantBubble(turnId) {
-      if (assistantBubbles.has(turnId)) return assistantBubbles.get(turnId);
-      clearEmptyState();
-      const el = document.createElement("div");
-      el.className = "msg assistant";
-      el.innerHTML = `<div class="msg-meta">Kyla (AssemblyAI-TTS-1)</div><div class="body"></div>`;
-      const bodyEl = el.querySelector(".body");
-      chatLog.appendChild(el);
-      chatLog.scrollTop = chatLog.scrollHeight;
-      const entry = { el, bodyEl, text: "", audioStartCtxTime: null };
-      assistantBubbles.set(turnId, entry);
-      return entry;
-    }
-
-    function renderKeyterms(enabled, activeTerms, storedTerms, newlyInjected = []) {
-      keytermsToggle.checked = enabled;
-      keytermsToggleLabel.textContent = enabled ? "Keyterms ON" : "Keyterms OFF";
-      keytermsList.innerHTML = "";
-      const displayTerms = storedTerms && storedTerms.length ? storedTerms : activeTerms;
-      if (!displayTerms || displayTerms.length === 0) {
-        keytermsList.innerHTML = `<span class="pill">No terms injected yet</span>`;
-        return;
-      }
-      const newSet = new Set(newlyInjected || []);
-      displayTerms.forEach((term) => {
-        const span = document.createElement("span");
-        span.className = "keyterm-chip" + (enabled ? "" : " inactive");
-        span.textContent = term;
-        if (enabled && newSet.has(term)) {
-          span.classList.add("flash");
-          setTimeout(() => span.classList.remove("flash"), 1400);
-        }
-        keytermsList.appendChild(span);
-      });
-    }
-
-    function logWire(direction, channel, payload) {
-      if (wireLog.children.length === 1 && !wireLog.children[0].classList.contains("wire-entry")) {
-        wireLog.innerHTML = "";
-      }
-      const div = document.createElement("div");
-      div.className = "wire-entry";
-      const dirCls = direction === "out" ? "wire-dir-out" : "wire-dir-in";
-      const dirArrow = direction === "out" ? "OUT ->" : "IN  <-";
-      const compact = JSON.stringify(payload);
-      const clipped = compact.length > 260 ? compact.slice(0, 260) + "..." : compact;
-      div.innerHTML = `<span class="${dirCls}">${dirArrow}</span> <span class="wire-ch">[${channel.toUpperCase()}]</span> <span class="wire-json"></span>`;
-      div.querySelector(".wire-json").textContent = clipped;
-      wireLog.appendChild(div);
-      while (wireLog.children.length > 80) wireLog.removeChild(wireLog.firstChild);
-      wireLog.scrollTop = wireLog.scrollHeight;
-    }
-
-    function renderTelemetry(data) {
-      if (!data) return;
-      sessionClock.textContent = `${data.session_seconds.toFixed(1)}s | Idle Guard: ${idleTimeoutSeconds}s`;
-
-      const last = data.last_turn || {};
-      const lat = data.latency_ms || {};
-      const econ = data.economics || {};
-
-      metricV2V.textContent = last.voice_to_voice_ms != null ? `${Math.round(last.voice_to_voice_ms)}ms` : "--";
-      const p50 = lat.voice_to_voice && lat.voice_to_voice.p50 != null ? `${Math.round(lat.voice_to_voice.p50)}ms` : "--";
-      const p95 = lat.voice_to_voice && lat.voice_to_voice.p95 != null ? `${Math.round(lat.voice_to_voice.p95)}ms` : "--";
-      metricV2VPct.textContent = `p50 ${p50} | p95 ${p95}`;
-
-      const sMs = last.stt_final_ms != null ? `${Math.round(last.stt_final_ms)}ms` : "--";
-      const lMs = last.llm_ttft_ms != null ? `${Math.round(last.llm_ttft_ms)}ms` : "--";
-      const tMs = last.tts_ttfa_ms != null ? `${Math.round(last.tts_ttfa_ms)}ms` : "--";
-      metricHops.textContent = `${sMs} | ${lMs} | ${tMs}`;
-      metricConf.textContent = last.end_of_turn_confidence != null
-        ? `EoT conf: ${Number(last.end_of_turn_confidence).toFixed(3)}`
-        : "EoT conf: --";
-
-      if (econ.projected_usd_per_1k_learner_min != null) {
-        metricCost1k.textContent = `$${econ.projected_usd_per_1k_learner_min.toFixed(2)}`;
-        metricCost10m.textContent = `10-min session: $${econ.projected_10min_session_usd.toFixed(4)}`;
-        metricSessionCost.textContent = `$${econ.session_cost_usd.toFixed(4)}`;
-        metricChars.textContent = `${data.tts_chars} TTS chars | ${data.turn_count} turns`;
-      }
-    }
-
-    // --- Audio Playback (24kHz PCM) + Synchronized WordBoundaries Highlighting ---
-    function ensurePlaybackContext() {
-      if (!playbackCtx) {
-        playbackCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: ttsSampleRate });
-      }
-      if (playbackCtx.state === "suspended") playbackCtx.resume();
-    }
-
-    function stopAllPlayback() {
-      activeAudioSources.forEach((src) => {
-        try { src.stop(); } catch (_) {}
-      });
-      activeAudioSources = [];
-      wordHighlightTimers.forEach((t) => clearTimeout(t));
-      wordHighlightTimers = [];
-      nextPlayTime = 0;
-      isAgentAudioPlaying = false;
-    }
-
-    function playPcmBase64(base64Audio, turnId) {
-      ensurePlaybackContext();
-      const raw = atob(base64Audio);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      const int16 = new Int16Array(bytes.buffer);
-      const float32 = new Float32Array(int16.length);
-      for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768.0;
-
-      const audioBuffer = playbackCtx.createBuffer(1, float32.length, ttsSampleRate);
-      audioBuffer.copyToChannel(float32, 0);
-
-      const src = playbackCtx.createBufferSource();
-      src.buffer = audioBuffer;
-      src.connect(playbackCtx.destination);
-
-      const now = playbackCtx.currentTime;
-      const startAt = Math.max(now + 0.02, nextPlayTime);
-      const entry = getOrCreateAssistantBubble(turnId);
-      if (entry.audioStartCtxTime === null) {
-        entry.audioStartCtxTime = startAt;
-      }
-
-      isAgentAudioPlaying = true;
-      src.start(startAt);
-      nextPlayTime = startAt + audioBuffer.duration;
-      activeAudioSources.push(src);
-
-      src.onended = () => {
-        activeAudioSources = activeAudioSources.filter((s) => s !== src);
-        if (activeAudioSources.length === 0) {
-          isAgentAudioPlaying = false;
-        }
-      };
-    }
-
-    function applyWordBoundaries(turnId, words) {
-      const entry = assistantBubbles.get(turnId);
-      if (!entry || !words || words.length === 0) return;
-
-      // Render word spans for karaoke sync
-      entry.bodyEl.innerHTML = "";
-      const spans = words.map((w, idx) => {
-        const span = document.createElement("span");
-        span.className = "wb-word";
-        span.textContent = w.word + (idx < words.length - 1 ? " " : "");
-        entry.bodyEl.appendChild(span);
-        return { span, start: w.start, end: w.end };
-      });
-
-      if (!playbackCtx || entry.audioStartCtxTime === null) return;
-      const elapsedMs = (playbackCtx.currentTime - entry.audioStartCtxTime) * 1000;
-
-      spans.forEach(({ span, start, end }) => {
-        const delayStart = start - elapsedMs;
-        const delayEnd = end - elapsedMs;
-        if (delayEnd > 0) {
-          const tOn = setTimeout(() => span.classList.add("active"), Math.max(0, delayStart));
-          const tOff = setTimeout(() => span.classList.remove("active"), Math.max(20, delayEnd));
-          wordHighlightTimers.push(tOn, tOff);
-        }
-      });
-    }
-
-    // --- Microphone Capture (16kHz PCM AudioWorklet) ---
-    async function startMicrophone() {
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
-        micCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const blobUrl = URL.createObjectURL(new Blob([WORKLET_CODE], { type: "application/javascript" }));
-        await micCtx.audioWorklet.addModule(blobUrl);
-        URL.revokeObjectURL(blobUrl);
-
-        const source = micCtx.createMediaStreamSource(micStream);
-        micWorkletNode = new AudioWorkletNode(micCtx, "pcm16k-processor");
-        micWorkletNode.port.onmessage = (e) => {
-          const { pcm, rms } = e.data;
-          const pct = Math.min(100, Math.round(rms * 420));
-          micMeter.style.width = pct + "%";
-
-          if (!ws || ws.readyState !== WebSocket.OPEN || !sessionActive) return;
-          if (muteWhileSpeaking.checked && isAgentAudioPlaying) return;
-          ws.send(pcm);
-        };
-        source.connect(micWorkletNode);
-      } catch (err) {
-        appendSystemMsg("Microphone unavailable (" + err.message + "). You can still stream sample clips or type turns below.");
-      }
-    }
-
-    function stopMicrophone() {
-      if (micWorkletNode) {
-        micWorkletNode.disconnect();
-        micWorkletNode = null;
-      }
-      if (micCtx) {
-        micCtx.close().catch(() => {});
-        micCtx = null;
-      }
-      if (micStream) {
-        micStream.getTracks().forEach((t) => t.stop());
-        micStream = null;
-      }
-      micMeter.style.width = "0%";
-    }
-
-    // --- Session Lifecycle ---
-    function setControlsEnabled(active) {
-      startBtn.disabled = active;
-      stopBtn.disabled = !active;
-      languageSelect.disabled = active;
-      regionSelect.disabled = active;
-      sttModelSelect.disabled = active;
-      llmModelSelect.disabled = active;
-      textInput.disabled = !active;
-      sendTextBtn.disabled = !active;
-      fixturesRow.querySelectorAll("button").forEach((b) => { b.disabled = !active; });
-    }
-
-    async function startSession() {
-      ensurePlaybackContext();
-      startBtn.disabled = true;
-      statusPill.textContent = "Connecting...";
-      statusPill.className = "pill";
-
-      const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      ws = new WebSocket(`${proto}//${location.host}/ws/session`);
-
-      ws.onopen = () => {
-        ws.send(JSON.stringify({
-          type: "start_session",
-          target_language: languageSelect.value,
-          region: regionSelect.value,
-          stt_model: sttModelSelect.value,
-          llm_model: llmModelSelect.value,
-          keyterms_enabled: keytermsToggle.checked,
-        }));
-      };
-
-      ws.onmessage = async (event) => {
-        const msg = JSON.parse(event.data);
-        switch (msg.type) {
-          case "session_ready":
-            sessionActive = true;
-            setControlsEnabled(true);
-            statusPill.textContent = `Live | ${msg.region.toUpperCase()} (${msg.target_language})`;
-            statusPill.className = "pill live";
-            appendSystemMsg(`Connected to AssemblyAI (${msg.region.toUpperCase()}): ${msg.stt_model} + ${msg.llm_model} + AssemblyAI-TTS-1`);
-            renderKeyterms(msg.keyterms_enabled, msg.active_keyterms, msg.active_keyterms);
-            await startMicrophone();
-            break;
-
-          case "speech_started":
-            stopAllPlayback();
-            bargeInBadge.textContent = "Learner Speaking (Barge-In Active)";
-            bargeInBadge.className = "pill live";
-            break;
-
-          case "stt_partial":
-            updatePartialBubble(msg.transcript);
-            break;
-
-          case "stt_final":
-            bargeInBadge.textContent = "Full-Duplex Barge-In Ready";
-            bargeInBadge.className = "pill";
-            finalizeUserBubble(msg);
-            break;
-
-          case "llm_token": {
-            const entry = getOrCreateAssistantBubble(msg.turn_id);
-            entry.text += msg.text;
-            entry.bodyEl.textContent = entry.text;
-            chatLog.scrollTop = chatLog.scrollHeight;
-            break;
-          }
-
-          case "llm_done": {
-            const entry = getOrCreateAssistantBubble(msg.turn_id);
-            entry.text = msg.text;
-            entry.bodyEl.textContent = msg.text;
-            break;
-          }
-
-          case "keyterms_updated":
-            renderKeyterms(msg.enabled, msg.keyterms, msg.stored_keyterms, msg.newly_injected);
-            break;
-
-          case "tts_audio":
-            if (msg.audio) playPcmBase64(msg.audio, msg.turn_id);
-            break;
-
-          case "tts_word_boundaries":
-            applyWordBoundaries(msg.turn_id, msg.words);
-            break;
-
-          case "telemetry":
-            renderTelemetry(msg.data);
-            break;
-
-          case "wire_event":
-            logWire(msg.direction, msg.channel, msg.payload);
-            break;
-
-          case "fixture_streaming":
-            if (msg.status === "started") {
-              appendSystemMsg(`Streaming 16kHz PCM fixture: ${msg.label}`);
-            }
-            break;
-
-          case "session_terminated":
-            sessionActive = false;
-            stopMicrophone();
-            stopAllPlayback();
-            setControlsEnabled(false);
-            statusPill.textContent = "Terminated Cleanly";
-            statusPill.className = "pill";
-            if (msg.telemetry) renderTelemetry(msg.telemetry);
-            const sttSec = msg.stt_termination ? msg.stt_termination.session_duration_seconds : "?";
-            appendSystemMsg(`Session terminated cleanly (${msg.reason}). Server-billed STT duration: ${sttSec}s.`);
-            break;
-
-          case "error":
-            appendSystemMsg("Error: " + msg.message);
-            break;
-        }
-      };
-
-      ws.onclose = () => {
-        sessionActive = false;
-        stopMicrophone();
-        setControlsEnabled(false);
-        if (statusPill.textContent.startsWith("Live") || statusPill.textContent === "Connecting...") {
-          statusPill.textContent = "Disconnected";
-          statusPill.className = "pill";
-        }
-      };
-    }
-
-    function stopSession() {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "stop_session" }));
-      }
-      stopMicrophone();
-      stopAllPlayback();
-    }
-
-    // --- Event Listeners ---
-    startBtn.addEventListener("click", startSession);
-    stopBtn.addEventListener("click", stopSession);
-
-    keytermsToggle.addEventListener("change", () => {
-      const enabled = keytermsToggle.checked;
-      keytermsToggleLabel.textContent = enabled ? "Keyterms ON" : "Keyterms OFF";
-      if (ws && ws.readyState === WebSocket.OPEN && sessionActive) {
-        ws.send(JSON.stringify({ type: "toggle_keyterms", enabled }));
-      }
-    });
-
-    function submitTextTurn() {
-      const val = textInput.value.trim();
-      if (!val || !ws || !sessionActive) return;
-      ws.send(JSON.stringify({ type: "send_text_turn", text: val }));
-      textInput.value = "";
-    }
-    sendTextBtn.addEventListener("click", submitTextTurn);
-    textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitTextTurn(); });
-    clearWireBtn.addEventListener("click", () => { wireLog.innerHTML = ""; });
-
-    loadInitialConfig();
-  </script>
 </body>
 </html>

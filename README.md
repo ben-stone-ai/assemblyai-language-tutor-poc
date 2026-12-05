@@ -1,52 +1,24 @@
 # AssemblyAI Language-Learning Voice Agent: Reference POC & Technical Evaluation Suite
 
-A production-oriented reference voice agent and apples-to-apples technical evaluation harness built for a **rip-and-replace evaluation** of a language-learning voice tutor on **AssemblyAI**.
+A production-oriented reference voice agent and technical evaluation harness built for a **rip-and-replace evaluation** of a language-learning voice tutor on **AssemblyAI**.
 
 The entire end-to-end voice stack runs on a **single `ASSEMBLYAI_API_KEY`**:
-- **Streaming STT**: `assemblyai-stt-3-7-realtime-agent` (single-stream 32-language detection, code-switching, semantic endpointing, live mid-stream `UpdateConfiguration` with `keyterms_prompt` and `agent_context`)
-- **LLM Reasoning**: AssemblyAI LLM Gateway (`gemma-4-31b` / `qwen3.5-4b-32k-fast`, OpenAI-compatible; optional BYO-LLM via `LLM_BASE_URL`)
-- **Streaming TTS**: `AssemblyAI-TTS-1` (cross-lingual voice across English, Spanish, French, German, Italian, Portuguese; ~90-190ms TTFA; `WordBoundaries` karaoke sync; instant `Cancel` barge-in)
+- **Streaming STT**: `assemblyai-stt-3-7-realtime-agent` (single-stream 32-language detection, code-switching, hybrid acoustic + semantic endpointing, per-word timestamps, live mid-stream `UpdateConfiguration`)
+- **LLM Reasoning**: AssemblyAI LLM Gateway (`gemma-4-31b` / `qwen3.5-4b-32k-fast`, zero markup on the same key)
+- **Streaming TTS**: Dual prewarmed `AssemblyAI-TTS-1` sockets (`language=english` + `language=<target_language>` on the same `voice_id`, `$0` extra concurrency fees, ~90-190ms TTFA, instant `Cancel` barge-in)
 
 ---
 
-## 1. Business Framing & Working Assumptions
-
-For this rip-and-replace evaluation, the POC and benchmark harness are anchored around three commercial hypotheses typical of a consumer language-learning app:
-
-1. **Primary Trigger (Learner Retention & Conversion)**: Learners churn when the voice agent mishears mid-sentence language switching (*"How do you say la cuenta, por favor?"*), rejects non-native accented repeat-backs, or interrupts hesitant mid-thought pauses.
-2. **Commercial Constraint (Consumer Unit Economics & Latency)**: Consumer subscriptions have tight margins. Consolidating STT + TTS onto AssemblyAI keeps voice COGS under **$0.01 per learner minute** (<$0.10 per 10-minute session) while maintaining snappy voice-to-voice responsiveness.
-3. **Migration & Privacy (Low-Friction Swap & EU GDPR)**: Engineering needs a drop-in migration path without rewriting their transport stack, plus clean EU data residency (`streaming.eu.assemblyai.com` and `tts.eu.assemblyai.com`), Zero Data Retention, and PII controls for European learners.
-
----
-
-## 2. Architecture: Full-Duplex Pipeline & Dynamic Keyterms Feedback Loop
-
-The standout product differentiator for language learning sits inside the cascade loop: when the tutor teaches a new foreign word or phrase, the app extracts the target phrase and pushes a live mid-stream **`UpdateConfiguration`** frame (`keyterms_prompt` + `agent_context`) to AssemblyAI STT **before the learner repeats it back**.
-
-```mermaid
-flowchart LR
-    Mic["Browser Mic / Sample 16kHz PCM<br/>(AudioWorklet 100ms chunks)"] --> WS["FastAPI Orchestrator<br/>(app/server.py)"]
-    WS -->|"Binary pcm_s16le"| STT["AssemblyAI STT-3.7 Agent<br/>wss://streaming.eu.assemblyai.com/v3/ws"]
-    STT -->|"SpeechStarted (Barge-In)"| WS
-    STT -->|"Turn (end_of_turn: true)"| LLM["AssemblyAI LLM Gateway<br/>/v1/chat/completions (SSE)"]
-    LLM -->|"Extracted [KEYTERMS] + agent_context"| Update["Live UpdateConfiguration<br/>(keyterms_prompt + agent_context)"]
-    Update -->|"No reconnect"| STT
-    LLM -->|"Sentence-streamed text"| TTS["AssemblyAI-TTS-1<br/>wss://tts.eu.assemblyai.com/v1/ws"]
-    TTS -->|"24kHz PCM Audio + WordBoundaries"| UI["WebAudio Player + Karaoke Sync<br/>+ Live Latency / Cost HUD"]
-```
-
----
-
-## 3. Quickstart (Under 60 Seconds, Single API Key)
+## 1. Quickstart (Under 60 Seconds, Single API Key)
 
 ### Prerequisites
-- Python 3.11+ (managed automatically by [`uv`](https://docs.astral.sh/uv/), matching AssemblyAI's official reference voice-agent repositories)
+- Python 3.11+ (managed automatically by [`uv`](https://docs.astral.sh/uv/))
 - One `ASSEMBLYAI_API_KEY`
 
-### Option A: Using `uv` (Recommended)
+### Run with `uv` (Recommended)
 ```bash
-git clone <your-repo-url>
-cd poc
+git clone https://github.com/ben-stone-ai/assemblyai-language-tutor-poc.git
+cd assemblyai-language-tutor-poc
 cp .env.example .env
 # Add your ASSEMBLYAI_API_KEY inside .env
 
@@ -54,7 +26,24 @@ uv sync
 uv run uvicorn app.server:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Option B: Standard `venv` + `pip`
+Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in Chrome or Edge:
+1. Click **Start call** and ask *"How do I ask for the check in Spanish?"* (or type a turn in the text box at the bottom if you do not have a microphone).
+2. Watch the two-line **Phrase Completion** card populate (English + target language), see foreign phrases highlighted in cobalt in Kyla's live caption (matching the native `AssemblyAI-TTS-1` target socket), repeat the phrase aloud for live word tracking and a 3-star score, and inspect live latency, itemized voice cost, sequential evals, and raw AssemblyAI control frames in the right-hand inspector.
+
+<details>
+<summary>Optional: Production Pronunciation Grading (Azure AI Speech) &amp; Standard <code>pip</code> Fallback</summary>
+
+#### Production Pronunciation Grading (Zero Extra Python Installs)
+By default (with only `ASSEMBLYAI_API_KEY` set), repeat-back grading runs in zero-dependency **`lexical`** mode. To enable deterministic per-word and IPA phoneme accuracy scoring (~250-400ms on repeat-back turns only), add an Azure AI Speech key to `poc/.env`:
+
+```env
+AZURE_SPEECH_KEY=your_azure_speech_key_here
+AZURE_SPEECH_REGION=uksouth
+```
+
+Restart the server. When `AZURE_SPEECH_KEY` is present (and `PRONUNCIATION_BACKEND` is not explicitly overridden), the app **automatically defaults to `azure`**; when omitted, it stays cleanly on `lexical`. You can also switch between backends live in the UI under **Optional Module: Attempt Grading**.
+
+#### Standard `venv` + `pip` Fallback
 ```bash
 python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
@@ -65,77 +54,126 @@ cp .env.example .env
 
 uvicorn app.server:app --host 127.0.0.1 --port 8000 --reload
 ```
-
-Open **[http://127.0.0.1:8000](http://127.0.0.1:8000)** in Chrome/Edge:
-1. Click **Start Voice Session** and ask *"How do I ask for the check in Spanish?"* (or click any **Stream Sample 16kHz Clip** button to run real audio through AssemblyAI without a microphone).
-2. Watch the **Dynamic Keyterms** bar update live via `UpdateConfiguration`, toggle **Keyterms ON / OFF** to compare recognition live, and inspect every AssemblyAI frame in the **Wire Protocol Inspector**.
+</details>
 
 ---
 
-## 4. Running the Apples-to-Apples Technical Evaluation Harness
+## 2. Customer Problem & Target Learner Experience
 
-The `eval/` suite is designed to be handed directly to a prospect's engineering team for a fair Proof of Value (POV):
+For a rip-and-replace evaluation with a consumer language-learning app, the POC and benchmark suite are anchored around three commercial hypotheses:
 
-```bash
-# Run Keyterms OFF vs. Dynamic Keyterms + Context ON on committed 16kHz PCM fixtures
-uv run python -m eval.run_eval
+1. **Learner Retention & Conversion (Core Product Accuracy)**: Learners churn when a voice tutor mishears mid-sentence language switching (*"How do you say la cuenta, por favor?"*), interrupts hesitant mid-thought pauses, or fails to catch pronunciation mistakes honestly.
+2. **Consumer Unit Economics & Responsiveness**: Consumer subscriptions run on tight margins. Consolidating STT, LLM Gateway, and dual-socket TTS onto AssemblyAI keeps the full core stack under **$0.01 per learner minute** (<$0.10 per 10-minute session) while maintaining low voice-to-voice latency.
+3. **Low-Friction Migration & EU GDPR**: Engineering needs a clean swap without rewriting their transport stack, plus dedicated EU data residency (`streaming.eu.assemblyai.com` and `tts.eu.assemblyai.com`), Zero Data Retention, and PII controls for European learners.
 
-# Also compare STT-3.7 Realtime Agent ($0.45/hr) vs. STT-3.7 Realtime ($0.30/hr cost tier)
-uv run python -m eval.run_eval --compare-tiers
+```mermaid
+flowchart TD
+    U1["1. Learner asks naturally\nAsks how to say a word or phrase, mixing languages or pausing mid-thought without toggling modes"]
+    U2["2. Tutor listens patiently and accurately\nHolds hesitant pauses open until the thought finishes and captures exact verbs and foreign words"]
+    U3["3. Tutor teaches clearly in two languages\nExplains briefly in English, speaks the phrase with a native accent, and invites you to try next"]
+    U4["4. Learner repeats the phrase aloud\nPractises saying it back naturally, with instant barge-in to interrupt or ask for it more slowly"]
+    U5["5. Optional extension: Attempt feedback & next step\nChecks how close the attempt sounded, coaches missed sounds to retry, or guides to a next phrase"]
 
-# Run unit tests & lint checks
-uv run pytest -v
-uv run ruff check app eval examples tests
+    U1 --> U2 --> U3 --> U4 --> U5
 ```
 
-Outputs are written to `eval/latest_report.md` and `eval/latest_report.json` (automatically surfaced in the web UI's Benchmark Snapshot card).
-
-### What the Evaluation Harness Validates
-1. **Pre-Flight Audio & Truth-File Sanity Gate (`eval/audio_validator.py`)**: Catches the three most common causes of distorted customer benchmarks before running a single model: mismatched sample rates/channels, silent/clipped audio, and inconsistent Unicode/punctuation normalization across providers.
-2. **Pluggable Provider Contract (`eval/adapters.py`)**: Implements `StreamingSTTAdapter` so the customer can wrap their incumbent provider (`IncumbentAdapterTemplate`) and feed both providers identical 100ms 16kHz PCM chunks, identical normalization, and identical timing clocks.
-3. **Business-Anchored Metrics (`eval/run_eval.py`)**:
-   - **Code-Switching WER** (multilingual Levenshtein WER on mixed English + Spanish/French/German utterances)
-   - **Target-Phrase Recall (Keyterms OFF vs. ON)** (% capture of taught foreign words/phrases)
-   - **Premature Cutoff Rate & End-of-Turn Latency (p50/p95)** (tested with an explicit 850ms mid-sentence learner pause)
-   - **Projected Cost per 1,000 Learner Minutes** (combined STT session billing + TTS character billing)
-
-> **Note on Fixtures**: The 6 committed WAV clips in `eval/fixtures/` were synthesized at `16000 Hz` mono `pcm_s16le` via `AssemblyAI-TTS-1` (including an 850ms mid-sentence silence pause) so any reviewer can reproduce the full harness out of the box. In a live customer POV, swap in 50-100 real learner recordings (including non-native accents and background noise) and run `eval/audio_validator.py` first.
-
-### Live Baseline Results (`eval/latest_report.md`, EU Region)
-
-| Run | Model | Keyterms | Avg WER | Target-Phrase Recall | Premature Cutoff Rate | Est. $/1k Learner Min |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| STT-3.7 Agent (Keyterms OFF) | `assemblyai-stt-3-7-realtime-agent` | OFF | 0.0% | 100.0% (8/8) | 0.0% | $9.30 |
-| STT-3.7 Agent (Keyterms ON) | `assemblyai-stt-3-7-realtime-agent` | ON + Context | 0.0% | 100.0% (8/8) | 0.0% | $9.30 |
-| STT-3.7 Realtime ($0.30/hr tier) | `assemblyai-stt-3-7-realtime` | ON + Context | 0.0% | 100.0% (8/8) | 0.0% | $6.80 |
-
-**Key benchmark observations:**
-- **Zero premature cutoffs on hesitant pauses**: On `hesitant_pause_es.wav` (containing an explicit 850ms mid-sentence silence gap after *"Um, how do you say..."*), AssemblyAI held the thought open as a single turn (`Turns: 1`, `0.0% WER`).
-- **Context carryover and keyterms on cold foreign words**: When `repeat_spanish_table.wav` (*"Quisiera una mesa para dos, por favor."*) ran cold in an isolated session without prior Spanish context or `keyterms_prompt`, `"Quisiera"` drifted to `"Cuisinera"` (`14.3% WER`); with session context or dynamic `keyterms_prompt` active, recognition locked onto `"Quisiera"` (`0.0% WER`).
-- **Why synthetic audio is only the regression floor**: Clean TTS fixtures verify pipeline correctness and regression safety, not real-world noisy/accented difficulty. In a live customer POV, swapping in 50-100 real accented learner clips and cafe/commute noise is where dynamic `keyterms_prompt`, Voice Focus, and `stt-3-7-realtime-agent` vs. `stt-3-7-realtime` separation becomes decisive.
-
 ---
 
-## 5. Key Engineering Decisions & Production Trade-Offs
+## 3. Architecture & Key Engineering Decisions
+
+The architecture keeps focus squarely on the core product experience (a learner asks how to say a word or phrase, and the tutor teaches it naturally) while isolating optional repeat-back grading in a clean downstream module (`app/pronunciation.py`).
+
+```mermaid
+flowchart TD
+    S1["1. Learner Speaks\nStreams 16kHz mono PCM audio over WebSocket (handles code-switching and hesitant learner pauses)"]
+    S2["2. AssemblyAI STT-3.7 Realtime Agent\nSingle-stream 32-language detection + hybrid semantic endpointing (min/max_turn_silence and VAD)"]
+    S3["3. AssemblyAI LLM Gateway\nReturns structured JSON with semantic intent (is_attempt), bilingual segments, and card metadata"]
+    S4["4. Dual Prewarmed AssemblyAI-TTS-1\nRoutes English coaching to language=english and target phrases to language=target (Cancel ready)"]
+    S5["5. Optional Module: Attempt Grading (app/pronunciation.py)\nGated by looks_like_attempt -> lexical word match or Azure Speech per-word and IPA phoneme score"]
+
+    S1 --> S2 --> S3 --> S4 --> S5
+```
+
+### Key Design Decisions & Trade-Offs
 
 | Decision | Choice in This POC | Why / Production Trade-Off |
 | :--- | :--- | :--- |
-| **STT Model** | `assemblyai-stt-3-7-realtime-agent` ($0.45/hr) | Built for voice agents: semantic endpointing holds hesitant learner pauses open while firing rapidly on complete turns, plus single-stream 32-language detection and live `keyterms_prompt` + `agent_context`. Use `--compare-tiers` or the UI dropdown to benchmark against `assemblyai-stt-3-7-realtime` ($0.30/hr) if minimizing COGS is the top priority. |
-| **Transport (POC vs. Production)** | Direct FastAPI + raw AssemblyAI v3/v1 WebSockets | Maximizes wire-level transparency in the POC (every `UpdateConfiguration`, `Turn`, `WordBoundaries`, and `Terminate` frame is visible live with a single API key and zero WebRTC native build friction). In production over mobile/lossy networks at scale, migrate media transport to WebRTC via **Pipecat** (`pipecat-ai[assemblyai]`) or **LiveKit** (`livekit-agents[assemblyai]`). See [examples/pipecat_migration.py](examples/pipecat_migration.py). |
-| **Session-Duration Billing Hygiene** | Explicit `Terminate` + `try/finally` + 90s idle watchdog | AssemblyAI streaming STT is billed by open WebSocket session duration. Every disconnect, error, or 90-second idle period sends `{"type": "Terminate"}`, logs server-reported `session_duration_seconds`, and closes sockets cleanly so idle mobile tabs cannot silently burn margin. |
-| **Audio Fundamentals** | Browser `AudioWorklet` -> `16000 Hz` mono `pcm_s16le` (100ms chunks); TTS playback at `24000 Hz` mono `pcm_s16le` | Explicit sample-rate resampling and 100ms chunk cadence prevent codec/resampling distortion during both live tutoring and offline eval runs. |
-| **Single-Key Stack + BYO-LLM Option** | AssemblyAI LLM Gateway (`gemma-4-31b` / `qwen3.5-4b-32k-fast`) | Zero extra vendor keys for instant evaluation; set `LLM_BASE_URL` and `LLM_API_KEY` in `.env` to keep a customer's existing OpenAI, Anthropic, or Bedrock LLM untouched during rip-and-replace. |
+| **STT Model & Unbiased Decoding** | `assemblyai-stt-3-7-realtime-agent` ($0.45/hr), zero keyword injection | Built specifically for voice agents where an LLM/TTS loop triggers on `end_of_turn`: hybrid acoustic + semantic endpointing holds hesitant pauses open while firing quickly on complete turns, plus Voice Focus and single-stream 32-language detection (`assemblyai-stt-3-7-realtime` targets human-read captions/notetakers and ignores agent turn-detection parameters). Keeping STT unbiased prevents dictionary auto-correction from masking pronunciation mistakes. |
+| **Dual Prewarmed TTS-1 Sockets** | Two `AssemblyAI-TTS-1` sockets (`english` + `<target>`) on one `voice_id` | Because TTS-1 fixes `language` per session and bills strictly per character ($15/1M chars, `$0` extra concurrency fees), dual sockets eliminate English-accented foreign mispronunciations (such as Spanish `baja` with a hard J) at `$0.00` extra cost. |
+| **Isolated Pronunciation Grading** | Pluggable `app/pronunciation.py` (`lexical` default; auto-`azure` if keyed) | Good real-time STT recognizes what a speaker *intended* to say even with an accent, and raw STT word confidences are too noisy for pronunciation grading. Separating semantic STT from acoustic scoring keeps the conversational loop clean while letting teams plug in deterministic per-word and IPA phoneme grading (Azure AI Speech) only on short repeat-back turns. |
+| **Transport (POC vs. Production)** | Direct FastAPI + raw AssemblyAI v3/v1 WebSockets | Maximizes wire-level transparency in the POC (every `UpdateConfiguration`, `Turn`, `FlushDone`, `Cancel`, and `Terminate` frame is visible live with a single API key and zero WebRTC native build friction). In production over mobile/lossy networks at scale, migrate media transport to WebRTC via **Pipecat** (`pipecat-ai[assemblyai]`) or **LiveKit** (`livekit-agents[assemblyai]`). |
+| **Billing-Safe Session Lifecycle** | Explicit `Terminate` + `try/finally` + 90s idle watchdog | AssemblyAI streaming STT is billed by open WebSocket session duration. Every disconnect, error, or 90-second idle period sends `{"type": "Terminate"}`, logs server-reported `session_duration_seconds`, and closes sockets cleanly so idle tabs never silently burn margin. |
+
+### Developer Levers Exposed in Code (`app/config.py`) & UI (`Settings` Overlay)
+
+| Lever | Scope | What It Tunes on AssemblyAI |
+| :--- | :--- | :--- |
+| **`min_turn_silence` / `max_turn_silence`** | **Live mid-stream** | Controls semantic endpointing patience (`128ms` / `1920ms` defaults) via `UpdateConfiguration` with zero reconnect: fast turnaround on complete turns while holding hesitant pauses open. |
+| **`vad_threshold`** | Connect-time | Audio loudness gate (`0.40` default) balancing quiet-speaker pickup against cafe noise and barge-in triggers. |
+| **`agent_context`** | **Live mid-stream** | Off by default so repeat-back pronunciation stays unbiased. Toggle ON to pass Kyla's last spoken turn into STT via `UpdateConfiguration`. |
+| **`llm_model`** | Per-turn | `gemma-4-31b` (stronger bilingual coaching) vs. `qwen3.5-4b-32k-fast` (lowest TTFT) on AssemblyAI LLM Gateway. |
+| **`voice_id` & `region`** | Connect-time | Dual-language `AssemblyAI-TTS-1` sockets on any built-in or instant-cloned voice ID + EU (`streaming.eu` / `tts.eu`) vs. US routing. |
 
 ---
 
-## 6. How We Run the Customer Evaluation (2-Week POV to Production)
+## 4. Technical Evaluation Plan & Benchmark Harness (`eval/`)
 
-1. **Discovery & Success Criteria Up Front (Day 1-2)**: Align with the business sponsor (churn/conversion KPI and target $/learner-min ceiling) and engineering leads (current pipeline, incumbent failure modes, audio codec specs).
-2. **Dataset Audit & Apples-to-Apples Benchmark (Day 3-5)**: Collect 50-100 representative learner clips (code-switching, non-native accents, hesitant pauses, cafe/commute noise). Run `eval/audio_validator.py` to eliminate bad truth files or sample-rate mismatches, then benchmark AssemblyAI vs. the incumbent via `eval/adapters.py`.
-3. **Interactive Tutor Pilot & Dynamic Keyterms Tuning (Week 2)**: Tune `min_turn_silence`, `max_turn_silence`, `vad_threshold`, and dynamic `keyterms_prompt` injection in a shared customer Slack channel using real learner flows.
-4. **Migration & Production Rollout**: Swap STT and TTS cleanly inside their existing Pipecat or LiveKit stack (`examples/pipecat_migration.py`), leverage AssemblyAI's unlimited concurrency (no capacity reservations), verify EU compliance, and hand off cleanly to AssemblyAI Forward Deployed Engineers for production scaling.
+### How We Run the 2-Week Customer POV
+1. **Discovery & Success Criteria Up Front (Day 1-2)**: Align with the business sponsor (learner retention/conversion KPI and target `$/learner-min` ceiling) and engineering leads (current pipeline, incumbent failure modes, audio codec specs).
+2. **Dataset Audit & Apples-to-Apples Benchmark (Day 3-5)**: Collect 50-100 representative real learner recordings (code-switching, non-native accents, hesitant pauses, cafe/commute noise). Run `eval/audio_validator.py` and audit ground-truth transcripts against raw audio (so accurate models are not penalized as "insertions" for catching words human transcribers missed), then benchmark AssemblyAI head-to-head against the incumbent on the exact same 100ms audio feeder, normalizer, and `ForceEndpoint` TTFS clock.
+3. **Interactive Tutor Pilot & Endpointing Tuning (Week 2)**: Tune `min_turn_silence`, `max_turn_silence`, `vad_threshold`, and pronunciation strictness in a shared customer Slack channel using real learner flows, plus blind native-speaker MOS checks on bilingual TTS output.
+4. **Migration & Production Rollout**: Swap STT and TTS cleanly inside their existing Pipecat or LiveKit stack, leverage AssemblyAI's unlimited concurrency (no capacity reservations), verify EU compliance, and hand off cleanly to AssemblyAI Forward Deployed Engineers for production scaling.
 
-### Security, Privacy & EU GDPR Readiness
+### Running the Harness & Tests
+```bash
+# Run AssemblyAI STT-3.7 Agent + TTS-1 evaluation on committed 16kHz PCM fixtures
+uv run python -m eval.run_eval
+
+# Run unit tests & lint checks
+uv run pytest -v
+uv run ruff check app eval tests
+```
+
+Outputs are written to `eval/latest_report.md` and `eval/latest_report.json` (automatically surfaced in the web UI's **Pipeline Evals** panel).
+
+### What the Evaluation Harness Validates & Baseline Snapshot
+1. **Pre-Flight Audio & Truth-File Gate (`eval/audio_validator.py`)**: Verifies 16kHz mono `pcm_s16le` headers, RMS signal levels, and consistent multilingual Unicode/punctuation normalization before scoring.
+2. **STT Pass 1 (Phrase Understanding & Turn-Detection Accuracy)**: Measures **Target-Phrase Recall / Missed Entity Rate (MER)** on high-stakes foreign phrases without keyword biasing, normalized **Code-Switching WER**, **Premature Cutoff Rate** (including an 850ms mid-sentence learner pause), and **Completed-Turn Finalization Rate**.
+3. **STT Pass 2 (Pure Model Speed via `ForceEndpoint`)**: Trims trailing silence to simulate a client-side VAD trigger, sends `{"type": "ForceEndpoint"}` right at end of speech, and measures **TTFS (Time to Final Segment, p50 / p95)** with configurable silence wait stripped out.
+4. **TTS Pass (`AssemblyAI-TTS-1` Speed & 5-Language Native Pronunciation Fidelity)**: Measures **TTFA (p50 / p95)** across 15 everyday phrases covering all 5 non-English launch languages (Spanish, French, German, Italian, Portuguese). When `AZURE_SPEECH_KEY` is configured, feeds the synthesized 16kHz PCM into Azure Speech Pronunciation Assessment as an independent acoustic judge per locale (`es-ES`, `fr-FR`, `de-DE`, `it-IT`, `pt-BR`) to flag languages that benefit from native voice cloning.
+5. **Billing Teardown Audit**: Verifies server-reported `session_duration_seconds` on `Terminate`.
+
+| Metric (Latest EU Run, `eval/latest_report.md`) | Result | Notes |
+| :--- | ---: | :--- |
+| **Pre-Flight Audio Gate** | **6/6 PASS** | 16kHz mono `pcm_s16le`, healthy RMS (-26.9 to -24.0 dBFS) |
+| **STT Target-Phrase Recall (1 - MER)** | **100.0%** (8/8) | Unbiased decoding across EN/ES/FR/DE |
+| **STT Code-Switching WER** | **0.0%** | Normalized multilingual Levenshtein WER |
+| **STT Premature Cutoff Rate** | **0.0%** | Holds 850ms mid-sentence hesitant pause without splitting |
+| **STT Pure Model Speed (TTFS p50 / p95)** | **133.8ms / 154.1ms** | `ForceEndpoint` at end of voiced speech |
+| **TTS Speed across 5 Languages (TTFA p50 / p95)** | **152.1ms / 195.5ms** | 15 phrases across ES/FR/DE/IT/PT (`aai-kyla`) |
+| **TTS Native Accuracy (Azure Acoustic Judge)** | **87.7% avg** | ES 99.3%, FR 91.7%, PT 88.3%, IT 86.0%, DE 73.3% (flags DE for native voice clone) |
+
+> **Honest Scope Note on Fixtures**: The 6 committed WAV clips in `eval/fixtures/` were synthesized at `16000 Hz` mono `pcm_s16le` via `AssemblyAI-TTS-1` as a reproducible smoke test. In a live 2-week POV, we replace these with 50-100 audited real learner recordings (non-native accents and background noise) and run the incumbent provider through the exact same audio feeder and clock.
+
+---
+
+## 5. Production Unit Economics (PAYGO, Per 1,000 Learner Minutes)
+
+All figures below use standard production Pay-As-You-Go list rates (no free-tier credits assumed):
+
+| Segment | Component | Production PAYGO Rate | Usage Assumption | Cost / 1k Min |
+| :--- | :--- | :--- | :--- | ---: |
+| **Streaming STT** | `assemblyai-stt-3-7-realtime-agent` | $0.45 / session hr | 1,000 open session min (clean `Terminate` teardown) | **$7.50** |
+| **Streaming TTS (Dual Sockets)** | `AssemblyAI-TTS-1` (EN + target) | $15 / 1M chars ($0 concurrency fee) | 120 tutor chars/min (120k chars / 1k min) | **$1.80** |
+| **Subtotal: AssemblyAI Voice Layer** | STT + Dual-Socket TTS | -- | Core voice-provider swap comparison | **$9.30** |
+| **LLM Gateway (Zero Markup)** | `gemma-4-31b` | $0.14/1M in, $0.40/1M out | 3.5 turns/min (900 in, 100 out tok/turn) | **$0.58** |
+| **Subtotal: Full AssemblyAI Stack** | STT + Dual-Socket TTS + LLM Gateway | -- | End-to-end single-key stack (<$0.01/min) | **$9.88** |
+| **Optional Repeat-Back Grading** | Azure AI Speech Pronunciation Assessment | $1.30 / audio hr (S0 PAYGO: $1.00 STT + $0.30 PA, billed/sec) | ~20% of call audio (gated by `looks_like_attempt`) | **$4.33** |
+| **Total: All-In Cascaded Stack** | Full AssemblyAI + Azure Grading | -- | vs. $60-$300/1k min on native S2S audio tokens | **$14.21** |
+
+---
+
+## 6. Security, Privacy & EU GDPR Readiness
 
 | Requirement | AssemblyAI Capability | Status in This POC |
 | :--- | :--- | :--- |
@@ -151,23 +189,23 @@ Outputs are written to `eval/latest_report.md` and `eval/latest_report.json` (au
 ```text
 poc/
 ├── app/
-│   ├── config.py              # Settings, US/EU endpoints, verified 2026 pricing
+│   ├── config.py              # Developer levers map, US/EU endpoints, verified 2026 pricing
 │   ├── stt_client.py          # Direct AssemblyAI v3 STT WS (UpdateConfiguration, Terminate)
-│   ├── llm_client.py          # AssemblyAI LLM Gateway SSE client + [KEYTERMS] parser
-│   ├── tts_client.py          # Direct AssemblyAI-TTS-1 WS (WordBoundaries, Cancel barge-in)
+│   ├── llm_client.py          # AssemblyAI LLM Gateway structured JSON client
+│   ├── tts_client.py          # Direct AssemblyAI-TTS-1 WS (dual language, Cancel barge-in)
+│   ├── pronunciation.py       # Optional modular repeat-back grading (lexical or Azure Speech)
 │   ├── telemetry.py           # Per-hop p50/p95 latency & consumer unit economics
-│   ├── server.py              # FastAPI WebSocket orchestrator + 90s idle watchdog
-│   └── static/index.html      # Full-duplex voice UI, karaoke sync, telemetry HUD, wire inspector
+│   ├── fixtures.py            # Optional sample-clip & eval-report loaders
+│   ├── session.py             # Real-time VoiceAgentSession (STT -> Grading -> LLM -> dual TTS)
+│   ├── server.py              # Clean FastAPI entrypoint & /ws/session router
+│   └── static/                # Split editorial UI (index.html, styles.css, app.js)
 ├── eval/
-│   ├── audio_validator.py     # WAV header/signal audit, multilingual normalization, WER/recall
-│   ├── adapters.py            # Pluggable StreamingSTTAdapter (AssemblyAI + Incumbent template)
+│   ├── audio_validator.py     # WAV header/RMS audit, trailing-silence trim, normalization, WER/recall
 │   ├── generate_fixtures.py   # Reproducible 16kHz PCM fixture generator
 │   ├── fixtures/              # 6 committed 16kHz mono PCM WAV test clips + manifest.json
-│   └── run_eval.py            # Apples-to-apples evaluation runner -> Markdown + JSON reports
-├── examples/
-│   └── pipecat_migration.py   # Drop-in Pipecat production migration snippet
+│   └── run_eval.py            # Direct AssemblyAI eval (accuracy + turn detection + ForceEndpoint TTFS + TTS)
 ├── tests/
-│   └── test_smoke.py          # Fast unit tests (keyterms, telemetry, validator, FastAPI)
+│   └── test_smoke.py          # Fast unit tests (parser, pronunciation, telemetry, FastAPI)
 ├── pyproject.toml             # uv / PEP 621 project & tool config
 ├── requirements.txt           # Standard pip fallback
 └── .env.example               # Single-key environment template

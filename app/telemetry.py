@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from app.config import STT_PRICING_USD_PER_HOUR, TTS_PRICING_USD_PER_1M_CHARS
 
@@ -37,7 +37,6 @@ class TurnMetrics:
     tts_ttfa_ms: float | None = None
     voice_to_voice_ms: float | None = None
     tts_chars: int = 0
-    keyterms_active: list[str] = field(default_factory=list)
 
 
 class SessionTelemetry:
@@ -129,7 +128,11 @@ class SessionTelemetry:
             "economics": {
                 "stt_usd_per_hour": stt_rate_hr,
                 "tts_usd_per_1m_chars": TTS_PRICING_USD_PER_1M_CHARS,
+                "stt_session_cost_usd": round(stt_cost_usd, 5),
+                "tts_session_cost_usd": round(tts_cost_usd, 5),
                 "session_cost_usd": round(total_cost_usd, 5),
+                "projected_stt_per_1k_learner_min": round(stt_rate_min * 1000.0, 2),
+                "projected_tts_per_1k_learner_min": round(tts_per_min * 1000.0, 2),
                 "projected_usd_per_learner_min": round(voice_per_min, 5),
                 "projected_usd_per_1k_learner_min": round(cost_per_1k_min, 2),
                 "projected_10min_session_usd": round(voice_per_min * 10.0, 4),

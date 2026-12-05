@@ -117,6 +117,35 @@ def compute_wer(reference: str, hypothesis: str, *, strip_diacritics: bool = Tru
     return round(dp[-1][-1] / len(ref_words), 4)
 
 
+def trim_trailing_silence(
+    pcm_bytes: bytes,
+    *,
+    sample_rate: int = 16000,
+    rms_threshold: float = 180.0,
+    pad_ms: int = 20,
+) -> bytes:
+    """Trim trailing near-silent frames so ForceEndpoint fires right at end of speech."""
+    frame_samples = max(1, int(sample_rate * 0.01))  # 10ms frames
+    frame_bytes = frame_samples * 2
+    total_frames = len(pcm_bytes) // frame_bytes
+    if total_frames == 0:
+        return pcm_bytes
+
+    last_voiced = total_frames - 1
+    while last_voiced > 0:
+        start = last_voiced * frame_bytes
+        chunk = pcm_bytes[start : start + frame_bytes]
+        samples = struct.unpack(f"<{frame_samples}h", chunk)
+        rms = math.sqrt(sum(s * s for s in samples) / frame_samples)
+        if rms >= rms_threshold:
+            break
+        last_voiced -= 1
+
+    pad_frames = max(0, pad_ms // 10)
+    keep_frames = min(total_frames, last_voiced + 1 + pad_frames)
+    return pcm_bytes[: keep_frames * frame_bytes]
+
+
 def target_phrase_captured(
     hypothesis: str,
     target_phrases: list[str],

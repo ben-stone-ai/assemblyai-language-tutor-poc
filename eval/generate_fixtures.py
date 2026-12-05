@@ -35,8 +35,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "How do you say la cuenta por favor when asking for the bill in Spanish?",
         "target_phrases": ["la cuenta por favor"],
-        "keyterms": ["la cuenta por favor"],
-        "agent_context": "I am your Spanish tutor. Ask me how to say any phrase.",
         "expected_max_turns": 1,
     },
     {
@@ -50,8 +48,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "Wait how do I ask où est la gare in French?",
         "target_phrases": ["où est la gare"],
-        "keyterms": ["où est la gare"],
-        "agent_context": "I am your French tutor. Ask me how to say any phrase.",
         "expected_max_turns": 1,
     },
     {
@@ -65,8 +61,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "Quisiera una mesa para dos por favor.",
         "target_phrases": ["Quisiera", "una mesa para dos por favor"],
-        "keyterms": ["Quisiera", "una mesa para dos, por favor"],
-        "agent_context": "Repeat after me: Quisiera una mesa para dos, por favor.",
         "expected_max_turns": 1,
     },
     {
@@ -80,8 +74,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "Entschuldigung sprechen Sie Englisch?",
         "target_phrases": ["Entschuldigung", "sprechen Sie Englisch"],
-        "keyterms": ["Entschuldigung", "sprechen Sie Englisch"],
-        "agent_context": "Repeat after me: Entschuldigung, sprechen Sie Englisch?",
         "expected_max_turns": 1,
     },
     {
@@ -97,8 +89,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "Um how do you say I would like a coffee with oat milk in Spanish?",
         "target_phrases": ["coffee with oat milk"],
-        "keyterms": ["café con leche de avena"],
-        "agent_context": "Take your time and ask me how to say any phrase in Spanish.",
         "expected_max_turns": 1,
     },
     {
@@ -112,8 +102,6 @@ FIXTURE_SPECS = [
         ],
         "reference_text": "Again slower please.",
         "target_phrases": ["slower please"],
-        "keyterms": ["más despacio"],
-        "agent_context": "Say: Quisiera una mesa para dos, por favor.",
         "expected_max_turns": 1,
     },
 ]
