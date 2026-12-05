@@ -9,6 +9,18 @@ The entire end-to-end voice stack runs on a **single `ASSEMBLYAI_API_KEY`**:
 
 ---
 
+## Contents
+
+1. [Quickstart (Under 60 Seconds, Single API Key)](#1-quickstart-under-60-seconds-single-api-key)
+2. [Customer Problem & Target Learner Experience](#2-customer-problem--target-learner-experience)
+3. [Architecture & Key Engineering Decisions](#3-architecture--key-engineering-decisions)
+4. [Technical Evaluation Plan & Benchmark Harness (`eval/`)](#4-technical-evaluation-plan--benchmark-harness-eval)
+5. [Production Unit Economics (PAYGO, Per 1,000 Learner Minutes)](#5-production-unit-economics-paygo-per-1000-learner-minutes)
+6. [Security, Privacy & EU GDPR Readiness](#6-security-privacy--eu-gdpr-readiness)
+7. [Repository Layout](#7-repository-layout)
+
+---
+
 ## 1. Quickstart (Under 60 Seconds, Single API Key)
 
 ### Prerequisites
